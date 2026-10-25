@@ -14,6 +14,8 @@ UPTIME_WARN_DAYS = 7
 BATTERY_WARN_CAPACITY = 80
 BATTERY_WARN_CYCLES = 1000
 CMD_TIMEOUT = 10
+CPU_TOP_N = 5
+CPU_SAMPLE_TIMEOUT = 20
 UPDATE_TIMEOUT = 60
 
 ICON = {"ok": "🟢", "warn": "🟡", "bad": "🔴", "unknown": "⚪"}
@@ -109,6 +111,32 @@ def check_loginitems():
                    n=len(names), names=", ".join(names))
 
 
+def check_cpu():
+    """โปรเซสที่ใช้ CPU สูงสุดตอนนี้ (ข้อมูลประกอบ ไม่ตัดสินเขียว/เหลือง/แดง) ใช้ตัวอย่างที่สองของ top เพราะตัวแรกเป็นค่าเฉลี่ยตั้งแต่เริ่มโปรเซส"""
+    code, out = run_cmd(["/usr/bin/top", "-l", "2", "-s", "1", "-n", "15", "-o", "cpu", "-stats", "pid,command,cpu"],
+                        timeout=CPU_SAMPLE_TIMEOUT, stdout_only=True)
+    if code != 0:
+        return _result("cpu", "unknown", "health.unknown.msg")
+    samples = out.split("PID")           # ส่วนสุดท้ายคือตัวอย่างที่สอง
+    if len(samples) < 3:
+        return _result("cpu", "unknown", "health.unknown.msg")
+    # top ตัดชื่อที่ 16 ตัวอักษร จึงดึงชื่อเต็มจาก ps (ถ้าดึงไม่ได้ใช้ชื่อจาก top)
+    _, ps_out = run_cmd(["/bin/ps", "-Aco", "pid=,comm="], timeout=CMD_TIMEOUT, stdout_only=True)
+    full = dict(m.groups() for m in re.finditer(r"^\s*(\d+)\s+(.+?)\s*$", ps_out, flags=re.M))
+    total = {}
+    for line in samples[-1].splitlines()[1:]:
+        m = re.match(r"\s*(\d+)\s+(.+?)\s+(\d+(?:\.\d+)?)\s*$", line)
+        if m and m.group(2) != "top":                    # ไม่นับ top ที่เรารันเอง
+            name = full.get(m.group(1), m.group(2))
+            count, cpu = total.get(name, (0, 0.0))
+            total[name] = (count + 1, cpu + float(m.group(3)))
+    if not total:
+        return _result("cpu", "unknown", "health.unknown.msg")
+    top = sorted(total.items(), key=lambda kv: -kv[1][1])[:CPU_TOP_N]
+    names = ", ".join(f"{n}{f' ×{c}' if c > 1 else ''} {round(v)}%" for n, (c, v) in top)
+    return _result("cpu", "ok", "health.cpu.msg", hint="health.cpu.hint", names=names)
+
+
 def check_updates():
     """ตรวจอัปเดตระบบ ช้าและต้องใช้อินเทอร์เน็ต จึงไม่อยู่ใน CHECKS ให้เรียกเมื่อผู้ใช้กดเท่านั้น"""
     code, out = run_cmd(["/usr/sbin/softwareupdate", "-l"], timeout=UPDATE_TIMEOUT)
@@ -124,7 +152,7 @@ def check_updates():
 
 
 CHECKS = [("disk", check_disk), ("uptime", check_uptime), ("filevault", check_filevault), ("firewall", check_firewall),
-          ("battery", check_battery), ("loginitems", check_loginitems)]
+          ("battery", check_battery), ("loginitems", check_loginitems), ("cpu", check_cpu)]
 
 
 def run_checks():

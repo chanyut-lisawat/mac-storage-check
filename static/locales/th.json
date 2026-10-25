@@ -284,5 +284,8 @@
   "health.updates.none": "ไม่มีอัปเดตใหม่",
   "health.updates.some": "มีอัปเดตรอติดตั้ง {n} รายการ: {names}",
   "health.updates.hint": "ติดตั้งเองที่ System Settings > General > Software Update โปรแกรมนี้ไม่ติดตั้งให้",
-  "health.updates.timeout": "ตรวจนานเกินไป ลองใหม่เมื่อเชื่อมต่ออินเทอร์เน็ตได้"
+  "health.updates.timeout": "ตรวจนานเกินไป ลองใหม่เมื่อเชื่อมต่ออินเทอร์เน็ตได้",
+  "health.name.cpu": "CPU ตอนนี้",
+  "health.cpu.msg": "{names}",
+  "health.cpu.hint": "เป็นภาพ ณ ตอนที่กด บางโปรเซสสูงชั่วคราวได้ตามปกติ ถ้าสูงต่อเนื่องให้ดูใน Activity Monitor และปิดแอปเอง โปรแกรมนี้ไม่ปิดให้"
 }

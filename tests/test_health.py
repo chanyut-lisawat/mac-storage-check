@@ -100,6 +100,18 @@ class MoreChecks(unittest.TestCase):
         with cmds({"osascript": (1, "")}):
             self.assertEqual(health.check_loginitems()["status"], "unknown")
 
+    def test_cpu_groups_helpers_and_skips_top(self):
+        sample = ("PID COMMAND CPU\n1 old 99.0\n\nPID    COMMAND          %CPU\n"
+                  "10 Brave Browser Helper 30.0\n11 Brave Browser Helper 20.6\n12 mds 40.0\n13 top 90.0\n")
+        with cmds({"top": (0, sample), "ps": (0, "10 Brave Browser Helper (Renderer)\n11 Brave Browser Helper (Renderer)")}):
+            r = health.check_cpu()
+        self.assertEqual(r["status"], "ok")
+        self.assertEqual(r["vars"]["names"], "Brave Browser Helper (Renderer) ×2 51%, mds 40%")
+
+    def test_cpu_unknown_on_failure(self):
+        with cmds({"top": (1, "")}):
+            self.assertEqual(health.check_cpu()["status"], "unknown")
+
     def test_updates(self):
         with cmds({"softwareupdate": (0, "No new software available.")}):
             self.assertEqual(health.check_updates()["status"], "ok")
