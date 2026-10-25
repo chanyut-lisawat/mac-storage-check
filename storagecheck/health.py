@@ -1,10 +1,8 @@
-"""ตรวจสุขภาพเครื่อง (อ่านอย่างเดียว): พื้นที่ว่าง เวลาเปิดเครื่อง FileVault Firewall"""
+"""ตรวจสุขภาพเครื่อง (อ่านอย่างเดียว): พื้นที่ว่าง เวลาเปิดเครื่อง FileVault Firewall แบตเตอรี่ Login Items อัปเดตระบบ"""
 
 import re
 import shutil
 import time
-
-from datetime import datetime, timezone
 
 from .config import HOME
 from .i18n import tr
@@ -13,7 +11,6 @@ from .tools import run_cmd
 DISK_WARN_PCT = 15
 DISK_BAD_PCT = 10
 UPTIME_WARN_DAYS = 7
-BACKUP_WARN_DAYS = 7
 BATTERY_WARN_CAPACITY = 80
 BATTERY_WARN_CYCLES = 1000
 CMD_TIMEOUT = 10
@@ -75,23 +72,6 @@ def check_firewall():
     return _result("firewall", "ok" if on else "bad", "health.firewall.on" if on else "health.firewall.off")
 
 
-def check_timemachine():
-    code, out = run_cmd(["/usr/bin/tmutil", "destinationinfo"], timeout=CMD_TIMEOUT)
-    if "No destinations configured" in out:
-        return _result("timemachine", "warn", "health.timemachine.none")
-    if code != 0:
-        return _result("timemachine", "unknown", "health.unknown.msg")
-    # อ่านวันที่ backup จากค่าที่ระบบบันทึกไว้ ไม่ใช้ tmutil latestbackup เพราะมันพยายามเมานต์ปลายทาง
-    code, out = run_cmd(["/usr/bin/defaults", "read", "/Library/Preferences/com.apple.TimeMachine"],
-                        timeout=CMD_TIMEOUT, stdout_only=True)
-    dates = re.findall(r"\"(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) \+0000\"", out) if code == 0 else []
-    if not dates:
-        return _result("timemachine", "unknown", "health.unknown.msg")
-    last = datetime.strptime(max(dates), "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
-    days = max(0, (datetime.now(timezone.utc) - last).days)
-    return _result("timemachine", "warn" if days > BACKUP_WARN_DAYS else "ok", "health.timemachine.msg", n=days)
-
-
 def check_battery():
     """None ถ้าเครื่องไม่มีแบตเตอรี่ (เดสก์ท็อป) เพื่อให้ซ่อนรายการนี้"""
     code, out = run_cmd(["/usr/bin/pmset", "-g", "batt"], timeout=CMD_TIMEOUT, stdout_only=True)
@@ -144,7 +124,7 @@ def check_updates():
 
 
 CHECKS = [("disk", check_disk), ("uptime", check_uptime), ("filevault", check_filevault), ("firewall", check_firewall),
-          ("timemachine", check_timemachine), ("battery", check_battery), ("loginitems", check_loginitems)]
+          ("battery", check_battery), ("loginitems", check_loginitems)]
 
 
 def run_checks():

@@ -93,19 +93,6 @@ class MoreChecks(unittest.TestCase):
         with mock.patch.object(health, "CHECKS", [("battery", lambda: None), ("disk", health.check_disk)]):
             self.assertEqual([r["id"] for r in health.run_checks()], ["disk"])
 
-    def test_timemachine(self):
-        self.assertEqual(self._tm("tmutil: No destinations configured.", 1, "")["status"], "warn")
-        old = '"2000-01-01 00:00:00 +0000"'
-        self.assertEqual(self._tm("Name: Disk", 0, old)["status"], "warn")
-        recent = health.datetime.now(health.timezone.utc).strftime('"%Y-%m-%d %H:%M:%S +0000"')
-        self.assertEqual(self._tm("Name: Disk", 0, recent)["status"], "ok")
-        self.assertEqual(self._tm("Name: Disk", 0, "no dates here")["status"], "unknown")
-
-    @staticmethod
-    def _tm(dest_out, dest_code, defaults_out):
-        with cmds({"tmutil": (dest_code, dest_out), "defaults": (0, defaults_out)}):
-            return health.check_timemachine()
-
     def test_loginitems(self):
         with cmds({"osascript": (0, "Notion, Raycast")}):
             r = health.check_loginitems()
