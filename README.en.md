@@ -77,6 +77,7 @@ python3 scan.py <mode> [--yes] [--lang th|en]
 | `clean-cache` | Moves caches larger than the threshold in `~/Library/Caches` and `~/.cache` to the Trash | Only with `--yes` |
 | `interactive` | Pick files by number, then confirm before moving them | Always asks first |
 | `duplicates` | Finds duplicate files of 10 MB or more, shows the groups and the space you can reclaim | Only with `--yes`. Keeps the most recently edited copy |
+| `health` | Checks free space, uptime, FileVault and Firewall | Read-only, changes nothing |
 
 Examples
 

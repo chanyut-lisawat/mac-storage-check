@@ -45,7 +45,16 @@ body {
 .disk-note { text-align: left; margin: 12px 0 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
 
 /* ---------- ปุ่มหลัก ---------- */
-.primary { text-align: center; margin: 8px 0 32px; }
+.primary { text-align: center; margin: 8px 0 32px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.health-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.health-icon { font-size: 20px; }
+.health-main { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.health-main span { color: var(--muted); font-size: 13px; }
+.health-main .health-hint { font-size: 12px; }
+.health-badge { font-size: 12px; font-weight: 600; color: var(--muted); }
+.health-row.ok .health-badge { color: var(--ok); }
+.health-row.warn .health-badge { color: var(--warn); }
+.health-row.bad .health-badge { color: var(--danger); }
 .btn {
   appearance: none; border: 0; border-radius: 12px; padding: 11px 20px; cursor: pointer;
   background: var(--accent); color: var(--accent-text); font: inherit; font-weight: 600;

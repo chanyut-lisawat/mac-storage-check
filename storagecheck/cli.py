@@ -7,6 +7,7 @@ import sys
 from .cleanup import mode_clean_cache, mode_interactive
 from .config import TOP_N
 from .duplicates import mode_duplicates
+from .health import mode_health
 from .history import mode_diff, mode_report
 from .i18n import LANGS, set_lang, tr
 from .safety import category_label, classify
@@ -43,7 +44,7 @@ def main():
         "mode",
         nargs="?",
         default="scan",
-        choices=["scan", "report", "diff", "tools", "brew-upgrade", "clean-cache", "interactive", "duplicates"],
+        choices=["scan", "report", "diff", "tools", "brew-upgrade", "clean-cache", "interactive", "duplicates", "health"],
     )
     ap.add_argument("--yes", action="store_true", help=tr("cli.help_yes"))
     ap.add_argument("--lang", choices=LANGS, help=tr("cli.help_lang"))
@@ -65,3 +66,5 @@ def main():
         mode_interactive()
     elif args.mode == "duplicates":
         mode_duplicates(args.yes)
+    elif args.mode == "health":
+        mode_health()

@@ -17,6 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import scan
+from storagecheck import health
 from storagecheck.i18n import set_lang, tr
 from storagecheck.platforms import disk_bytes, is_link_path, reveal
 
@@ -188,6 +189,16 @@ def api_brew_upgrade(body):
     return {"output": text, "outdated": count}
 
 
+def api_health(_body):
+    """ตรวจสุขภาพเครื่อง (อ่านอย่างเดียว) คืนรหัสข้อความให้หน้าเว็บแปลเอง"""
+    return {"results": health.run_checks()}
+
+
+def api_health_updates(_body):
+    """ตรวจอัปเดตระบบ (ช้า จึงแยกจาก api_health และไม่ล็อกเซิร์ฟเวอร์ระหว่างรอ)"""
+    return {"result": health.check_updates()}
+
+
 def api_cache(_body):
     return {"items": [item(s, str(p)) for s, p in scan.cache_candidates()]}
 
@@ -284,6 +295,8 @@ ROUTES = {
     "/api/weekly": api_weekly,
     "/api/snapshot_delete": api_snapshot_delete,
     "/api/cache": api_cache,
+    "/api/health": api_health,
+    "/api/health_updates": api_health_updates,
     "/api/trash": api_trash,
     "/api/reveal": api_reveal,
     "/api/duplicates": api_duplicates,

@@ -21,9 +21,9 @@ THAI = re.compile(r"[฀-๿]")
 # i18n.js เก็บข้อความฉุกเฉินไว้เองเผื่อโหลดพจนานุกรมไม่ได้ จึงไม่นับเป็นข้อความที่หลงมา
 THAI_ALLOWED = {STATIC / "js" / "i18n.js"}
 # ชื่อคีย์ที่ประกอบตอนทำงาน (kind.<รหัส>, category.<รหัส>, settings.field.<ชื่อ>) ไม่มีให้ค้นหาเป็นสตริงตรง ๆ
-DYNAMIC_PREFIXES = ("kind.", "category.", "settings.field.")
+DYNAMIC_PREFIXES = ("kind.", "category.", "settings.field.", "health.status.", "health.name.")
 # คีย์ที่ฝั่ง Python อ้างถึงโดยไม่ได้เรียก tr("...") ตรง ๆ เช่นเก็บชื่อคีย์ไว้ในตาราง TOOLS
-PY_KEY_PREFIXES = ("cli.", "report.", "category.", "safety.", "api.", "trash.", "error.")
+PY_KEY_PREFIXES = ("cli.", "report.", "category.", "safety.", "api.", "trash.", "error.", "health.")
 
 
 def load(lang):
