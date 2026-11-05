@@ -51,15 +51,17 @@ def find_duplicates(atimes=None, rows=None):
     return groups
 
 
+def _mtime(path):
+    """mtime ของไฟล์ หรือ -1 ถ้าไฟล์หายไประหว่างทาง (เช่นถูกย้ายหลังสร้างดัชนี) เพื่อไม่ให้ทั้งกลุ่มล้ม"""
+    try:
+        return os.path.getmtime(path)
+    except OSError:
+        return -1.0
+
+
 def keeper(paths):
     """ฉบับที่แก้ไขล่าสุดในกลุ่มไฟล์ซ้ำ ซึ่งจะถูกเก็บไว้เสมอ"""
-    return max(paths, key=os.path.getmtime)
-
-
-def removal_plan(paths):
-    """ฉบับอื่นทั้งหมดในกลุ่ม คือรายการที่จะย้ายไปถังขยะ"""
-    keep = keeper(paths)
-    return [p for p in paths if p != keep]
+    return max(paths, key=_mtime)
 
 
 def _walk_files(d, excluded):
@@ -174,25 +176,43 @@ def find_folder_duplicates(rows=None):
     return out
 
 
-def mode_duplicates(apply):
-    groups = find_duplicates()
+DUP_KEYS = {"none": "cli.dups_none", "header": "cli.dups_header", "plan": "cli.dups_plan", "moved": "cli.dups_moved"}
+FOLDER_DUP_KEYS = {"none": "cli.fdups_none", "header": "cli.fdups_header", "plan": "cli.fdups_plan",
+                   "moved": "cli.fdups_moved"}
+
+
+def _report_and_apply(groups, keys, apply):
+    """แสดงกลุ่มซ้ำและแผนลบ แล้วย้ายไปถังขยะเมื่อ apply=True ใช้ร่วมกันทั้งไฟล์ซ้ำและโฟลเดอร์ซ้ำ
+
+    groups = [(ขนาดต่อรายการ, [path, ...], ฉบับที่เก็บไว้)]
+    keys = DUP_KEYS หรือ FOLDER_DUP_KEYS ข้อความที่ต่างกันระหว่างไฟล์กับโฟลเดอร์
+    """
     if not groups:
-        print(tr("cli.dups_none", min=dup_min_size() // 1024**2))
+        print(tr(keys["none"], min=dup_min_size() // 1024**2))
         return
 
-    reclaim = sum(size * (len(paths) - 1) for size, paths in groups)
-    print("\n" + tr("cli.dups_header", n=len(groups), reclaim=gb(reclaim).strip()))
-    for size, paths in groups[:TOP_N]:
+    reclaim = sum(size * (len(paths) - 1) for size, paths, _ in groups)
+    print("\n" + tr(keys["header"], n=len(groups), reclaim=gb(reclaim).strip()))
+    for size, paths, keep in groups[:TOP_N]:
         print("\n" + tr("cli.dups_group", size=gb(size), count=len(paths), reclaim=gb(size * (len(paths) - 1)).strip()))
         for p in paths:
-            print(f"  {p}")
+            print(f"  {p}" + (f"  {tr('cli.dups_keep')}" if p == keep else ""))
     if len(groups) > TOP_N:
         print("\n" + tr("cli.dups_more", n=len(groups) - TOP_N))
 
-    to_remove = [p for _, paths in groups for p in removal_plan(paths)]
-    print("\n" + tr("cli.dups_plan", n=len(to_remove)))
+    to_remove = [p for _, paths, keep in groups for p in paths if p != keep]
+    print("\n" + tr(keys["plan"], n=len(to_remove)))
     if not apply:
         print(tr("cli.dups_dry_run"))
         return
     if move_to_trash(to_remove):
-        print(tr("cli.dups_moved", n=len(to_remove)))
+        print(tr(keys["moved"], n=len(to_remove)))
+
+
+def mode_duplicates(apply):
+    groups = [(size, paths, keeper(paths)) for size, paths in find_duplicates()]
+    _report_and_apply(groups, DUP_KEYS, apply)
+
+
+def mode_folder_duplicates(apply):
+    _report_and_apply(find_folder_duplicates(), FOLDER_DUP_KEYS, apply)

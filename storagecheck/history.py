@@ -2,6 +2,7 @@
 
 import csv
 import json
+import os
 import shutil
 
 from datetime import datetime, timedelta
@@ -22,8 +23,23 @@ OLD_KIND = {"วิดีโอ": "video", "ไฟล์บีบอัด": "ar
 
 
 def save_last_scan(data):
+    """บันทึกผลสแกนล่าสุดแบบ atomic (เขียนไฟล์ชั่วคราวแล้วแทนที่) กันไฟล์เสียถ้าโปรแกรมถูกปิดกลางทาง"""
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    LAST_SCAN.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    tmp = LAST_SCAN.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, LAST_SCAN)
+
+
+def prune_last_scan(removed_paths):
+    """ตัดรายการที่ถูกย้ายไปถังขยะออกจากผลสแกนล่าสุด เพื่อไม่ให้กลับมาแสดงเมื่อรีเฟรชหน้าเว็บ"""
+    data = load_last_scan()
+    if not data:
+        return
+    gone = set(removed_paths)
+    for key in ("files", "cache"):
+        if key in data:
+            data[key] = [x for x in data[key] if x.get("path") not in gone]
+    save_last_scan(data)
 
 
 def load_last_scan():

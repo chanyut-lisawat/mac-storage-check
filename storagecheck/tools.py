@@ -36,6 +36,8 @@ def find_binary(name):
 
 
 BREW_UPGRADE_TIMEOUT = 30 * 60
+TOOL_INFO_TIMEOUT = 30            # คำสั่งแสดงข้อมูล เช่น docker info, docker system df
+TOOL_CLEAN_TIMEOUT = 5 * 60       # คำสั่งเคลียร์ cache ไม่ให้ค้างจนล็อกเว็บเซิร์ฟเวอร์
 
 
 def run_cmd(cmd, timeout=None, stdout_only=False):
@@ -60,24 +62,24 @@ def mode_tools(apply):
         if info_cmd:
             info_cmd = [exe] + info_cmd[1:]
         if binary == "docker":
-            code, _ = run_cmd([exe, "info"])
+            code, _ = run_cmd([exe, "info"], timeout=TOOL_INFO_TIMEOUT)
             if code:
                 print(tr("cli.tool_docker_down"))
                 continue
         if info_cmd:
-            _, out = run_cmd(info_cmd)
+            _, out = run_cmd(info_cmd, timeout=TOOL_INFO_TIMEOUT)
             print(out[:1500])
         if not apply:
             print(tr("cli.tool_will_run", cmd=" ".join(clean_cmd)))
             continue
-        code, out = run_cmd(clean_cmd)
+        code, out = run_cmd(clean_cmd, timeout=TOOL_CLEAN_TIMEOUT)
         print(out[-800:] if out else tr("cli.tool_no_output"))
         print(tr("cli.tool_ok") if code == 0 else tr("cli.tool_failed", code=code))
 
     ollama = find_binary("ollama")
     if ollama:
         print("\n== ollama ==")
-        _, out = run_cmd([ollama, "list"])
+        _, out = run_cmd([ollama, "list"], timeout=TOOL_INFO_TIMEOUT)
         print(out)
         print(tr("cli.tool_ollama"))
 

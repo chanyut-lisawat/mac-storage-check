@@ -6,7 +6,7 @@ import sys
 
 from .cleanup import mode_clean_cache, mode_interactive
 from .config import TOP_N
-from .duplicates import mode_duplicates
+from .duplicates import mode_duplicates, mode_folder_duplicates
 from .health import mode_health
 from .history import mode_diff, mode_report
 from .i18n import LANGS, set_lang, tr
@@ -44,9 +44,11 @@ def main():
         "mode",
         nargs="?",
         default="scan",
-        choices=["scan", "report", "diff", "tools", "brew-upgrade", "clean-cache", "interactive", "duplicates", "health"],
+        choices=["scan", "report", "diff", "tools", "brew-upgrade", "clean-cache", "interactive", "duplicates",
+                 "folder-duplicates", "health"],
     )
     ap.add_argument("--yes", action="store_true", help=tr("cli.help_yes"))
+    ap.add_argument("--updates", action="store_true", help=tr("cli.help_updates"))
     ap.add_argument("--lang", choices=LANGS, help=tr("cli.help_lang"))
     args = ap.parse_args()
 
@@ -66,5 +68,7 @@ def main():
         mode_interactive()
     elif args.mode == "duplicates":
         mode_duplicates(args.yes)
+    elif args.mode == "folder-duplicates":
+        mode_folder_duplicates(args.yes)
     elif args.mode == "health":
-        mode_health()
+        mode_health(args.updates)

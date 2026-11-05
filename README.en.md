@@ -77,7 +77,8 @@ python3 scan.py <mode> [--yes] [--lang th|en]
 | `clean-cache` | Moves caches larger than the threshold in `~/Library/Caches` and `~/.cache` to the Trash | Only with `--yes` |
 | `interactive` | Pick files by number, then confirm before moving them | Always asks first |
 | `duplicates` | Finds duplicate files of 10 MB or more, shows the groups and the space you can reclaim | Only with `--yes`. Keeps the most recently edited copy |
-| `health` | Checks free space, uptime, FileVault and Firewall | Read-only, changes nothing |
+| `folder-duplicates` | Finds folders whose files are all identical (slower than `duplicates`) | Only with `--yes`. Keeps the most recently edited folder |
+| `health` | Checks free space, uptime, FileVault, Firewall, battery, Login Items and CPU. Add `--updates` to also check for system updates | Read-only, changes nothing |
 
 Examples
 
@@ -88,6 +89,8 @@ python3 scan.py tools               # see what would be cleaned (dry-run)
 python3 scan.py tools --yes         # clean for real
 python3 scan.py duplicates          # list duplicates (dry-run)
 python3 scan.py duplicates --yes    # move duplicates other than the newest copy to the Trash
+python3 scan.py folder-duplicates   # list duplicate folders (dry-run)
+python3 scan.py health --updates    # health check including system updates
 ```
 
 ## Labels
@@ -103,7 +106,8 @@ python3 scan.py duplicates --yes    # move duplicates other than the newest copy
 ## Safety
 
 - Every deletion goes to the Trash through Finder, so it can be restored
-- Items marked ⛔ and paths outside your home folder are refused inside the move function itself, whether the request comes from the web UI or the CLI
+- Items marked ⛔ and paths outside your home folder are refused inside the move function itself, whether the request comes from the web UI or the CLI (including paths that use `..` or go through a symlinked folder to leave your home folder)
+- After you move items to the Trash from the web UI, they are also removed from the saved scan result, so they do not come back when you reload the page
 - `tools` never touches Docker volumes. It only prunes untagged images and build cache
 - `clean-cache --yes` moves caches that can be recreated. Apps that are open may take time to rebuild them
 - The server does not accept requests from other machines

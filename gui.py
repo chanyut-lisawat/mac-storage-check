@@ -199,10 +199,6 @@ def api_health_updates(_body):
     return {"result": health.check_updates()}
 
 
-def api_cache(_body):
-    return {"items": [item(s, str(p)) for s, p in scan.cache_candidates()]}
-
-
 def api_children(body):
     """รายการในโฟลเดอร์หนึ่งภายใน home เรียงจากใหญ่ไปเล็ก (ไม่ตามลิงก์ออกนอก home และอ่านอย่างเดียว)"""
     home = os.path.realpath(scan.HOME)
@@ -235,7 +231,7 @@ def api_children(body):
 def api_reveal(body):
     """เปิด Finder ไปที่ไฟล์หรือโฟลเดอร์นั้น (เฉพาะใน home และมีอยู่จริง)"""
     path = body.get("path", "")
-    if not path.startswith(str(scan.HOME) + os.sep) or not os.path.exists(path):
+    if not scan.in_home(path) or not os.path.exists(path):
         return fail("api.reveal.not_allowed")
     reveal(path)
     return {"ok": True, "output": ""}
@@ -278,6 +274,9 @@ def api_trash(body):
         return fail("api.trash.none_selected")
     ok, output = capture_result(scan.move_to_trash, paths)
     scan.clear_index()      # ไฟล์ที่ย้ายไปแล้วต้องไม่ค้างในดัชนี
+    if ok:
+        with LOCK:
+            scan.prune_last_scan(paths)     # รีเฟรชหน้าแล้วรายการที่ย้ายไปแล้วต้องไม่กลับมา
     return {"ok": bool(ok), "output": output or tr("api.trash.done")}
 
 
@@ -294,7 +293,6 @@ ROUTES = {
     "/api/brew_upgrade": api_brew_upgrade,
     "/api/weekly": api_weekly,
     "/api/snapshot_delete": api_snapshot_delete,
-    "/api/cache": api_cache,
     "/api/health": api_health,
     "/api/health_updates": api_health_updates,
     "/api/trash": api_trash,

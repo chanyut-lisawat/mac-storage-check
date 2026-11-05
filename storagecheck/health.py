@@ -175,8 +175,12 @@ def render(r):
     return line + (f"\n{'':16}{tr(r['hint'])}" if r.get("hint") else "")
 
 
-def mode_health():
+def mode_health(updates=False):
+    """updates=True ตรวจอัปเดตระบบด้วย (ช้าและต้องใช้อินเทอร์เน็ต)"""
     print(tr("health.header"))
     for r in run_checks():
         print(render(r))
+    if updates:
+        print(tr("health.updates.loading"))
+        print(render(check_updates()))
     print("\n" + tr("health.note"))

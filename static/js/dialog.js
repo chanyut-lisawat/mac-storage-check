@@ -1,12 +1,9 @@
 /* กล่องข้อความแทน alert() กับ confirm() ของเบราว์เซอร์ ออกแบบให้เข้ากับหน้าเว็บ */
 
 import { t } from "./i18n.js";
+import { esc as escapeHtml } from "./html.js";
 
 const ICONS = { info: "ℹ️", ok: "✅", warn: "⚠️", error: "⛔" };
-
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-}
 
 /* เปิดกล่องข้อความ คืน Promise ที่ให้ค่าของปุ่มที่กด (หรือค่าตอนยกเลิกด้วย Esc) */
 function openDialog({ title, message, tone = "info", buttons, cancelValue }) {
