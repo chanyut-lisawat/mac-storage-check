@@ -327,7 +327,25 @@ class Handler(BaseHTTPRequestHandler):
         ctype = MIME.get(target.suffix, "application/octet-stream")
         self._send(200, target.read_bytes(), ctype)
 
+    def _from_own_page(self):
+        """คำขอมาจากหน้าเว็บของเซิร์ฟเวอร์นี้หรือไม่
+
+        Host กัน DNS rebinding, Origin กันเว็บอื่นที่เปิดในเบราว์เซอร์
+        และบังคับ application/json เพราะเว็บอื่นส่ง text/plain หรือ form มาได้โดยเบราว์เซอร์ไม่ถามก่อน
+        """
+        hosts = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
+        host = self.headers.get("Host")
+        origin = self.headers.get("Origin")
+        ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        return (host in hosts
+                and (origin is None or origin in {f"http://{h}" for h in hosts})
+                and ctype == "application/json")
+
     def do_POST(self):
+        if not self._from_own_page():
+            result = {"error": tr("error.forbidden"), "code": "error.forbidden", "vars": {}}
+            return self._send(403, json.dumps(result, ensure_ascii=False).encode("utf-8"),
+                              "application/json; charset=utf-8")
         length = int(self.headers.get("Content-Length", 0))
         try:
             body = json.loads(self.rfile.read(length) or b"{}")

@@ -6,6 +6,7 @@
   "common.finder_open": "เปิดใน Finder",
   "common.move_to_trash": "ย้ายไปถังขยะ",
   "error.with_message": "เกิดข้อผิดพลาด: {message}",
+  "error.forbidden": "ปฏิเสธคำขอ เพราะไม่ได้มาจากหน้าเว็บของโปรแกรมนี้",
   "error.internal": "เกิดข้อผิดพลาดภายในเซิร์ฟเวอร์",
   "error.not_found": "ไม่พบเส้นทางนี้",
 

@@ -6,6 +6,7 @@
   "common.finder_open": "Show in Finder",
   "common.move_to_trash": "Move to Trash",
   "error.with_message": "Error: {message}",
+  "error.forbidden": "Request refused: it did not come from this app's page",
   "error.internal": "Internal server error",
   "error.not_found": "Not found",
 
