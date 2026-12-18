@@ -111,7 +111,11 @@ def describe(path):
 
 
 def is_never(path):
-    return any(k in path for k in NEVER)
+    """ห้ามลบหรือไม่: ตรงกับรายการ ⛔ เดิม หรือสมุดระบุว่า never (ทุกด่านลบใช้ฟังก์ชันนี้ ป้ายกับการห้ามจึงตรงกันเสมอ)"""
+    if any(k in path for k in NEVER):
+        return True
+    entry = _lookup(path)
+    return entry is not None and entry["risk"] == "never"
 
 
 def in_home(path):

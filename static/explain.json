@@ -57,6 +57,490 @@
           "loss": "Cards and review history that were not synced or backed up are lost for good"
         }
       }
+    },
+    {
+      "id": "xcode.derived_data",
+      "match": [
+        "Library/Developer/Xcode/DerivedData"
+      ],
+      "app": "Xcode",
+      "risk": "rebuildable",
+      "manage_in": "Xcode",
+      "source": "https://developer.apple.com/forums/thread/812408",
+      "text": {
+        "th": {
+          "what": "ไฟล์ build, index และผลคอมไพล์ชั่วคราวของโปรเจกต์ใน Xcode",
+          "loss": "Xcode สร้างใหม่ตอน build ครั้งถัดไป แต่ build แรกจะช้าลง ไม่กระทบซอร์สโค้ด"
+        },
+        "en": {
+          "what": "Build products, indexes and intermediate files of Xcode projects",
+          "loss": "Xcode rebuilds them on the next build, which will be slower. Source code is not affected"
+        }
+      }
+    },
+    {
+      "id": "xcode.archives",
+      "match": [
+        "Library/Developer/Xcode/Archives"
+      ],
+      "app": "Xcode",
+      "risk": "personal",
+      "manage_in": "Xcode",
+      "text": {
+        "th": {
+          "what": "แอปเวอร์ชันที่ archive ไว้ตอนส่งขึ้น App Store พร้อมไฟล์ dSYM",
+          "loss": "ใช้อ่าน crash report ของเวอร์ชันนั้นไม่ได้อีก และสร้างคืนให้ตรงเดิมไม่ได้"
+        },
+        "en": {
+          "what": "Archived app builds submitted for distribution, with their dSYM files",
+          "loss": "Crash reports for those builds can no longer be symbolicated, and the exact build cannot be recreated"
+        }
+      }
+    },
+    {
+      "id": "xcode.device_support",
+      "match": [
+        "Library/Developer/Xcode/iOS DeviceSupport"
+      ],
+      "app": "Xcode",
+      "risk": "review",
+      "manage_in": "Xcode",
+      "text": {
+        "th": {
+          "what": "ไฟล์สัญลักษณ์ของ iOS แต่ละเวอร์ชัน ที่ Xcode คัดลอกจากอุปกรณ์ที่เคยเสียบ",
+          "loss": "ถ้าเสียบอุปกรณ์เวอร์ชันนั้นอีก Xcode ต้องคัดลอกใหม่ ซึ่งใช้เวลานาน"
+        },
+        "en": {
+          "what": "Symbol files for each iOS version, copied by Xcode from devices you connected",
+          "loss": "If you connect a device on that version again, Xcode has to copy them again, which takes a while"
+        }
+      }
+    },
+    {
+      "id": "xcode.simulators",
+      "match": [
+        "Library/Developer/CoreSimulator/Devices"
+      ],
+      "app": "Xcode Simulator",
+      "risk": "review",
+      "manage_in": "Xcode",
+      "text": {
+        "th": {
+          "what": "เครื่องจำลอง iPhone/iPad พร้อมแอปและข้อมูลที่ติดตั้งไว้ในแต่ละเครื่อง",
+          "loss": "แอปและข้อมูลในเครื่องจำลองหายไป ควรลบผ่าน Xcode เพื่อไม่ให้รายการเครื่องจำลองเสีย"
+        },
+        "en": {
+          "what": "Simulated iPhone and iPad devices with the apps and data installed on them",
+          "loss": "Apps and data in those simulators are lost. Delete them in Xcode so the simulator list stays consistent"
+        }
+      }
+    },
+    {
+      "id": "huggingface.cache",
+      "match": [
+        ".cache/huggingface"
+      ],
+      "app": "Hugging Face",
+      "risk": "review",
+      "source": "https://huggingface.co/docs/huggingface_hub/how-to-cache",
+      "text": {
+        "th": {
+          "what": "โฟลเดอร์ของ Hugging Face: โมเดลและ dataset ที่ดาวน์โหลด และ token สำหรับล็อกอิน",
+          "loss": "โมเดลดาวน์โหลดใหม่เองเมื่อใช้ แต่ token จะหาย ต้องล็อกอินใหม่ (huggingface-cli login)"
+        },
+        "en": {
+          "what": "Hugging Face folder: downloaded models and datasets, plus your login token",
+          "loss": "Models are downloaded again when used, but the token is lost and you must log in again (huggingface-cli login)"
+        }
+      }
+    },
+    {
+      "id": "huggingface.hub",
+      "match": [
+        ".cache/huggingface/hub"
+      ],
+      "app": "Hugging Face",
+      "risk": "rebuildable",
+      "source": "https://huggingface.co/docs/huggingface_hub/how-to-cache",
+      "text": {
+        "th": {
+          "what": "โมเดลและ dataset ที่ไลบรารีของ Hugging Face ดาวน์โหลดเก็บไว้",
+          "loss": "ดาวน์โหลดใหม่เองเมื่อโค้ดเรียกใช้โมเดลนั้น ซึ่งอาจใช้เวลาและเน็ตมาก"
+        },
+        "en": {
+          "what": "Models and datasets downloaded by Hugging Face libraries",
+          "loss": "They are downloaded again when code loads that model, which can take a long time"
+        }
+      }
+    },
+    {
+      "id": "ollama.models",
+      "match": [
+        ".ollama/models"
+      ],
+      "app": "Ollama",
+      "risk": "rebuildable",
+      "manage_in": "Ollama",
+      "source": "https://docs.ollama.com/faq",
+      "text": {
+        "th": {
+          "what": "โมเดลภาษาที่ดาวน์โหลดผ่าน Ollama",
+          "loss": "ต้อง ollama pull ใหม่ก่อนใช้ ควรลบผ่านคำสั่ง ollama rm"
+        },
+        "en": {
+          "what": "Language models downloaded with Ollama",
+          "loss": "You have to ollama pull them again before use. Prefer removing them with ollama rm"
+        }
+      }
+    },
+    {
+      "id": "torch.hub",
+      "match": [
+        ".cache/torch/hub"
+      ],
+      "app": "PyTorch",
+      "risk": "rebuildable",
+      "source": "https://docs.pytorch.org/docs/main/hub.html",
+      "text": {
+        "th": {
+          "what": "โมเดลและ weight ที่ torch.hub ดาวน์โหลดเก็บไว้",
+          "loss": "ดาวน์โหลดใหม่เองเมื่อโค้ดโหลดโมเดลนั้นอีกครั้ง"
+        },
+        "en": {
+          "what": "Models and weights downloaded by torch.hub",
+          "loss": "They are downloaded again when code loads that model"
+        }
+      }
+    },
+    {
+      "id": "npm.cache",
+      "match": [
+        ".npm/_cacache"
+      ],
+      "app": "npm",
+      "risk": "regenerates",
+      "source": "https://docs.npmjs.com/cli/v11/commands/npm-cache",
+      "text": {
+        "th": {
+          "what": "cache ของแพ็กเกจที่ npm ดาวน์โหลด",
+          "loss": "npm ดาวน์โหลดใหม่เมื่อติดตั้งแพ็กเกจครั้งถัดไป โปรเจกต์ที่ติดตั้งแล้วไม่กระทบ"
+        },
+        "en": {
+          "what": "Cache of packages downloaded by npm",
+          "loss": "npm downloads them again at the next install. Installed projects are not affected"
+        }
+      }
+    },
+    {
+      "id": "pip.cache",
+      "match": [
+        "Library/Caches/pip"
+      ],
+      "app": "pip",
+      "risk": "regenerates",
+      "source": "https://pip.pypa.io/en/latest/topics/caching/",
+      "text": {
+        "th": {
+          "what": "cache ของแพ็กเกจและ wheel ที่ pip ดาวน์โหลด",
+          "loss": "pip ดาวน์โหลดใหม่เมื่อติดตั้งครั้งถัดไป virtualenv ที่มีอยู่ไม่กระทบ"
+        },
+        "en": {
+          "what": "Cache of packages and wheels downloaded by pip",
+          "loss": "pip downloads them again at the next install. Existing virtualenvs are not affected"
+        }
+      }
+    },
+    {
+      "id": "homebrew.cache",
+      "match": [
+        "Library/Caches/Homebrew"
+      ],
+      "app": "Homebrew",
+      "risk": "regenerates",
+      "source": "https://docs.brew.sh/FAQ",
+      "text": {
+        "th": {
+          "what": "ไฟล์ดาวน์โหลดของแพ็กเกจ Homebrew",
+          "loss": "Homebrew ดาวน์โหลดใหม่เมื่อติดตั้งหรืออัปเดต ใช้ brew cleanup ก็ได้"
+        },
+        "en": {
+          "what": "Downloaded Homebrew package files",
+          "loss": "Homebrew downloads them again on install or upgrade. brew cleanup also works"
+        }
+      }
+    },
+    {
+      "id": "gradle.caches",
+      "match": [
+        ".gradle/caches"
+      ],
+      "app": "Gradle",
+      "risk": "regenerates",
+      "source": "https://docs.gradle.org/current/userguide/directory_layout.html",
+      "text": {
+        "th": {
+          "what": "cache ของ dependency และผล build ของ Gradle",
+          "loss": "Gradle ดาวน์โหลดและสร้างใหม่ตอน build ครั้งถัดไป ซึ่งจะช้าลง"
+        },
+        "en": {
+          "what": "Gradle's dependency and build caches",
+          "loss": "Gradle downloads and rebuilds them on the next build, which will be slower"
+        }
+      }
+    },
+    {
+      "id": "gradle.wrapper",
+      "match": [
+        ".gradle/wrapper/dists"
+      ],
+      "app": "Gradle",
+      "risk": "regenerates",
+      "source": "https://docs.gradle.org/current/userguide/directory_layout.html",
+      "text": {
+        "th": {
+          "what": "Gradle เวอร์ชันต่าง ๆ ที่ Gradle Wrapper ดาวน์โหลดไว้",
+          "loss": "ดาวน์โหลดใหม่เมื่อโปรเจกต์ที่ใช้เวอร์ชันนั้น build ครั้งถัดไป"
+        },
+        "en": {
+          "what": "Gradle distributions downloaded by the Gradle Wrapper",
+          "loss": "They are downloaded again when a project using that version builds next"
+        }
+      }
+    },
+    {
+      "id": "android.sdk",
+      "match": [
+        "Library/Android/sdk"
+      ],
+      "app": "Android Studio",
+      "risk": "rebuildable",
+      "manage_in": "Android Studio",
+      "source": "https://developer.android.com/tools/sdkmanager",
+      "text": {
+        "th": {
+          "what": "Android SDK: platform, build tools และ system image ของ emulator",
+          "loss": "ติดตั้งใหม่ได้ผ่าน SDK Manager ควรลบเฉพาะแพ็กเกจที่ไม่ใช้ผ่าน Android Studio"
+        },
+        "en": {
+          "what": "Android SDK: platforms, build tools and emulator system images",
+          "loss": "Reinstallable with the SDK Manager. Prefer removing unused packages in Android Studio"
+        }
+      }
+    },
+    {
+      "id": "android.avd",
+      "match": [
+        ".android/avd"
+      ],
+      "app": "Android Emulator",
+      "risk": "review",
+      "manage_in": "Android Studio",
+      "text": {
+        "th": {
+          "what": "เครื่องจำลอง Android พร้อมแอปและข้อมูลในแต่ละเครื่อง",
+          "loss": "แอปและข้อมูลในเครื่องจำลองหายไป ควรลบผ่าน Device Manager ของ Android Studio"
+        },
+        "en": {
+          "what": "Android virtual devices with their apps and data",
+          "loss": "Apps and data in those devices are lost. Delete them in Android Studio's Device Manager"
+        }
+      }
+    },
+    {
+      "id": "conda.pkgs",
+      "match": [
+        "miniconda3/pkgs",
+        "anaconda3/pkgs",
+        "miniforge3/pkgs",
+        "opt/miniconda3/pkgs",
+        "opt/anaconda3/pkgs"
+      ],
+      "app": "conda",
+      "risk": "review",
+      "manage_in": "conda",
+      "text": {
+        "th": {
+          "what": "cache แพ็กเกจของ conda",
+          "loss": "สภาพแวดล้อมที่ลิงก์มาที่ cache อาจเสีย ควรใช้ conda clean --packages แทนการลบเอง"
+        },
+        "en": {
+          "what": "conda's package cache",
+          "loss": "Environments that link into the cache can break. Use conda clean --packages instead of deleting it by hand"
+        }
+      }
+    },
+    {
+      "id": "docker.desktop",
+      "match": [
+        "Library/Containers/com.docker.docker"
+      ],
+      "app": "Docker Desktop",
+      "risk": "never",
+      "manage_in": "Docker Desktop",
+      "text": {
+        "th": {
+          "what": "ดิสก์เสมือนของ Docker Desktop ที่เก็บ image, container และ volume ทั้งหมด",
+          "loss": "ลบแล้ว image, container และ volume หายหมด ให้ลดขนาดผ่าน Docker Desktop หรือ docker system prune"
+        },
+        "en": {
+          "what": "Docker Desktop's virtual disk holding all images, containers and volumes",
+          "loss": "Deleting it loses every image, container and volume. Reclaim space in Docker Desktop or with docker system prune"
+        }
+      }
+    },
+    {
+      "id": "icloud.drive",
+      "match": [
+        "Library/Mobile Documents"
+      ],
+      "app": "iCloud Drive",
+      "risk": "never",
+      "manage_in": "Finder",
+      "text": {
+        "th": {
+          "what": "ไฟล์ใน iCloud Drive และข้อมูล iCloud ของแอปต่าง ๆ",
+          "loss": "ลบตรงนี้จะลบออกจาก iCloud และทุกอุปกรณ์ด้วย ให้ใช้ \"Remove Download\" ใน Finder แทน"
+        },
+        "en": {
+          "what": "iCloud Drive files and apps' iCloud data",
+          "loss": "Deleting here deletes them from iCloud and every device. Use Remove Download in Finder instead"
+        }
+      }
+    },
+    {
+      "id": "photos.library",
+      "match": [
+        "Pictures/Photos Library.photoslibrary"
+      ],
+      "app": "Photos",
+      "risk": "never",
+      "manage_in": "Photos",
+      "text": {
+        "th": {
+          "what": "คลังรูปภาพและวิดีโอของแอป Photos",
+          "loss": "รูปและวิดีโอที่ไม่ได้สำรองหรืออยู่ใน iCloud จะหายถาวร"
+        },
+        "en": {
+          "what": "The Photos app library of pictures and videos",
+          "loss": "Pictures and videos that are not backed up or in iCloud are lost for good"
+        }
+      }
+    },
+    {
+      "id": "ios.backups",
+      "match": [
+        "Library/Application Support/MobileSync/Backup"
+      ],
+      "app": "Finder (iPhone/iPad backups)",
+      "risk": "personal",
+      "manage_in": "Finder",
+      "text": {
+        "th": {
+          "what": "ไฟล์สำรองข้อมูล iPhone/iPad ที่ทำผ่าน Finder",
+          "loss": "ถ้าไม่มีข้อมูลสำรองอื่น จะกู้ข้อมูลอุปกรณ์จากไฟล์นี้ไม่ได้อีก ควรลบผ่าน Finder (Manage Backups)"
+        },
+        "en": {
+          "what": "iPhone and iPad backups made with Finder",
+          "loss": "Without another backup you can no longer restore a device from it. Delete it in Finder (Manage Backups)"
+        }
+      }
+    },
+    {
+      "id": "messages.attachments",
+      "match": [
+        "Library/Messages/Attachments"
+      ],
+      "app": "Messages",
+      "risk": "personal",
+      "manage_in": "Messages",
+      "text": {
+        "th": {
+          "what": "รูป วิดีโอ และไฟล์ที่ส่งหรือได้รับใน Messages",
+          "loss": "ไฟล์แนบในแชทหายถ้าไม่ได้เปิด Messages in iCloud ไว้ ควรลบผ่านแอป Messages"
+        },
+        "en": {
+          "what": "Pictures, videos and files sent or received in Messages",
+          "loss": "Chat attachments are lost unless Messages in iCloud is on. Remove them in the Messages app"
+        }
+      }
+    },
+    {
+      "id": "steam.apps",
+      "match": [
+        "Library/Application Support/Steam/steamapps"
+      ],
+      "app": "Steam",
+      "risk": "review",
+      "manage_in": "Steam",
+      "text": {
+        "th": {
+          "what": "เกมที่ติดตั้งผ่าน Steam",
+          "loss": "ต้องดาวน์โหลดเกมใหม่ เซฟที่ไม่ได้อยู่บน Steam Cloud อาจหาย ควรถอนการติดตั้งผ่าน Steam"
+        },
+        "en": {
+          "what": "Games installed through Steam",
+          "loss": "Games must be downloaded again and saves not in Steam Cloud may be lost. Uninstall them in Steam"
+        }
+      }
+    },
+    {
+      "id": "editor.cached_data",
+      "match": [
+        "Library/Application Support/Code/CachedData",
+        "Library/Application Support/Cursor/CachedData"
+      ],
+      "app": "VS Code / Cursor",
+      "risk": "review",
+      "manage_in": "VS Code / Cursor",
+      "text": {
+        "th": {
+          "what": "ข้อมูล cache ของตัว editor แยกตามเวอร์ชัน รวมถึงของเวอร์ชันเก่าที่อัปเดตไปแล้ว",
+          "loss": "โดยทั่วไป editor สร้างใหม่ตอนเปิด ควรปิด editor ก่อนลบ"
+        },
+        "en": {
+          "what": "The editor's per-version cached data, including versions you already updated from",
+          "loss": "The editor usually recreates it on launch. Quit the editor before deleting"
+        }
+      }
+    },
+    {
+      "id": "editor.workspace_storage",
+      "match": [
+        "Library/Application Support/Code/User/workspaceStorage",
+        "Library/Application Support/Cursor/User/workspaceStorage"
+      ],
+      "app": "VS Code / Cursor",
+      "risk": "review",
+      "manage_in": "VS Code / Cursor",
+      "text": {
+        "th": {
+          "what": "สถานะของแต่ละ workspace เช่นไฟล์ที่เปิดค้าง ประวัติ และข้อมูลของ extension",
+          "loss": "workspace จะเปิดเหมือนครั้งแรก และข้อมูลที่ extension เก็บไว้อาจหาย"
+        },
+        "en": {
+          "what": "Per-workspace state such as open files, history and extension data",
+          "loss": "Workspaces open as if for the first time, and data stored by extensions may be lost"
+        }
+      }
+    },
+    {
+      "id": "mail.downloads",
+      "match": [
+        "Library/Containers/com.apple.mail/Data/Library/Mail Downloads"
+      ],
+      "app": "Mail",
+      "risk": "review",
+      "manage_in": "Mail",
+      "text": {
+        "th": {
+          "what": "ไฟล์แนบที่เปิดจากอีเมลในแอป Mail",
+          "loss": "ไฟล์แนบยังอยู่ในอีเมล เปิดใหม่ได้ แต่ถ้าแก้ไฟล์ที่เปิดจากตรงนี้ไว้ การแก้ไขจะหาย"
+        },
+        "en": {
+          "what": "Attachments opened from emails in Mail",
+          "loss": "The attachments stay in the emails and can be opened again, but edits saved here are lost"
+        }
+      }
     }
   ]
 }

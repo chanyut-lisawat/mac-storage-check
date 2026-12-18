@@ -3,6 +3,8 @@
 รัน: python3 -m unittest discover tests
 """
 
+import contextlib
+import io
 import json
 import os
 import sys
@@ -40,6 +42,20 @@ class Explain(unittest.TestCase):
     def test_flashcard_collection_is_personal(self):
         self.assertEqual(safety.risk(str(H / "Library/Application Support/Anki2/User 1/collection.anki2")), "personal")
 
+    def test_icloud_drive_folder_itself_cannot_be_trashed(self):
+        self.assertTrue(safety.is_never(str(H / "Library/Mobile Documents")))
+
+    def test_hugging_face_folder_with_login_token_needs_review(self):
+        self.assertEqual(safety.risk(str(H / ".cache/huggingface")), "review")
+        self.assertEqual(safety.risk(str(H / ".cache/huggingface/token")), "review")
+
+    def test_common_developer_and_personal_folders(self):
+        self.assertEqual(safety.risk(str(H / "Library/Developer/Xcode/DerivedData/App-abc/Build")), "rebuildable")
+        self.assertEqual(safety.risk(str(H / ".cache/huggingface/hub/models--bert-base/blobs/x")), "rebuildable")
+        self.assertEqual(safety.risk(str(H / "Library/Application Support/MobileSync/Backup/0000")), "personal")
+        self.assertEqual(safety.risk(str(H / "Library/Mobile Documents/com~apple~CloudDocs/a.pdf")), "never")
+        self.assertEqual(safety.explain(str(H / "Library/Mobile Documents/com~apple~CloudDocs"))["app"], "iCloud Drive")
+
     def test_text_follows_language(self):
         en = safety.explain(AERIAL)["what"]
         set_lang("th")
@@ -52,6 +68,14 @@ class BookData(unittest.TestCase):
 
     def setUp(self):
         self.entries = json.loads(safety.EXPLAIN_FILE.read_text(encoding="utf-8"))["entries"]
+
+    def test_book_covers_at_least_20_entries(self):
+        self.assertGreaterEqual(len(self.entries), 20)
+
+    def test_sources_are_links(self):
+        for e in self.entries:
+            if e.get("source"):
+                self.assertTrue(e["source"].startswith("https://"), e["id"])
 
     def test_every_entry_has_both_languages(self):
         for e in self.entries:
@@ -153,6 +177,14 @@ class Matching(unittest.TestCase):
         path = str(H / "Library/Keychains/login.keychain-db")
         self.assertEqual(safety.risk(path), "never")
         self.assertEqual(safety.explain(path)["risk"], "never")
+
+    def test_book_never_blocks_moving_to_trash(self):
+        self.use(entry("vault", ["Library/Vault"], risk="never"))
+        path = str(H / "Library/Vault")
+        self.assertTrue(safety.is_never(path))
+        with mock.patch.object(safety, "trash") as trash, contextlib.redirect_stdout(io.StringIO()):
+            self.assertFalse(safety.move_to_trash([path]))
+        trash.assert_not_called()
 
     def test_risk_without_an_entry(self):
         self.use()
