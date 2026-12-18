@@ -63,3 +63,5 @@
 .risk-rebuildable { background: rgba(10,132,255,.15); color: var(--accent); }
 .risk-review { background: rgba(178,80,0,.15); color: var(--warn); }
 .risk-personal, .risk-never { background: rgba(215,0,21,.12); color: var(--danger); }
+.risk-inline { white-space: nowrap; font-size: 12px; }
+.risk-inline .app { color: var(--muted); }

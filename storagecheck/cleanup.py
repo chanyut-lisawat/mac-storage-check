@@ -3,7 +3,7 @@
 from .config import HOME, TOP_N, min_size
 from .i18n import tr
 from .platforms import is_link_path
-from .safety import category_label, classify, is_never, move_to_trash
+from .safety import describe, is_never, move_to_trash
 from .util import gb
 from .walk import dir_size, scan
 
@@ -52,7 +52,7 @@ def mode_interactive():
 
     print("\n" + tr("cli.pick_header"))
     for i, (size, p) in enumerate(candidates, 1):
-        print(f"{i:3}. {gb(size)}  {category_label(classify(p)):10}  {p}")
+        print(f"{i:3}. {gb(size)}  {describe(p)}  {p}")
 
     raw = input("\n" + tr("cli.pick_prompt")).strip()
     if not raw:

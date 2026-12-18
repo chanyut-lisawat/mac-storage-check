@@ -4,8 +4,8 @@ import { $, esc, fmt, shortPath } from "./dom.js";
 import { revealInFinder } from "./api.js";
 import { state } from "./state.js";
 import { exportCsv } from "./export.js";
-import { kindLabel, riskLabel } from "./labels.js";
-import { t, getLang, onLangChange } from "./i18n.js";
+import { kindLabel, riskLabel, explainText } from "./labels.js";
+import { t, onLangChange } from "./i18n.js";
 
 const selected = new Set();                // การเลือกคงอยู่แม้เปลี่ยนตัวกรอง
 let filter = { kind: null, old: false };   // ตัวกรองที่ใช้อยู่ตอนนี้
@@ -82,7 +82,7 @@ function explainHtml(x) {
   const head = `<span class="risk risk-${esc(x.risk)}">${esc(riskLabel(x.risk))}</span>` +
     `<span class="app">${esc(e ? e.app : t("explain.unknown"))}</span>`;
   if (!e) return `<span class="explain">${head}</span>`;
-  const txt = e.text[getLang()] || e.text.th;
+  const txt = explainText(x);
   return `<details class="explain"><summary>${head}</summary>
     <p>${esc(txt.what)}</p>
     <p><b>${esc(t("explain.loss"))}</b> ${esc(txt.loss)}</p>

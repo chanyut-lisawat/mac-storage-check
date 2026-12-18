@@ -4,6 +4,7 @@
 """
 
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -130,6 +131,18 @@ class Matching(unittest.TestCase):
         del e["text"]["en"]
         self.use(e)
         self.assertEqual(safety.explain(str(H / "Library/App/x"), "en")["what"], "app what")
+
+    def test_resolved_home_path_still_matches(self):
+        # หน้าเรียกดูสร้าง path จาก realpath ของ home ซึ่งต่างจาก HOME ถ้า home อยู่หลัง symlink
+        self.use(entry("app", ["Library/App"]))
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        real = Path(d.name) / "real_home"
+        real.mkdir()
+        link = Path(d.name) / "home_link"
+        link.symlink_to(real)
+        with mock.patch.object(safety, "HOME", link):
+            self.assertEqual(safety.explain(str(Path(os.path.realpath(link)) / "Library/App/x"))["id"], "app")
 
     def test_risk_comes_from_the_book(self):
         self.use(entry("cards", ["Library/Cards"], risk="personal"))

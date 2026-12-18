@@ -238,7 +238,7 @@
   "report.used": "- Used: {used} / Total {total} (Free {free})",
   "report.files_over": "- Files of {min} MB or more: {n}",
   "report.top_files": "## Top {n} largest files",
-  "report.table_files": "| Size | Category | File |",
+  "report.table_files": "| Size | Risk | App | File |",
   "report.top_folders": "## Top {n} largest folders",
   "report.table_folders": "| Size | Folder |",
   "report.saved": "Report saved:\n  {md}\n  {csv}\n  snapshot: {snap}",

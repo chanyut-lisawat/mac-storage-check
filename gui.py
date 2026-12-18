@@ -99,6 +99,11 @@ def with_explain(row):
     return {**row, "risk": scan.risk(path), "explain": e}
 
 
+def explained(data):
+    """ผลสแกนที่ทุกแถว (ไฟล์ใหญ่ cache โฟลเดอร์) มีคำอธิบายจากสมุด"""
+    return {**data, **{k: [with_explain(x) for x in data.get(k, [])] for k in ("files", "cache", "folders")}}
+
+
 def disk_now():
     total, used, free = shutil.disk_usage(scan.HOME)
     return {"total": total, "used": used, "free": free}
@@ -118,7 +123,7 @@ def api_scan(_body):
         "cache": [item(s, str(p)) for s, p in scan.cache_candidates()],
     }
     scan.save_last_scan(data)
-    return {**data, "files": [with_explain(x) for x in data["files"]], "disk": disk_now()}
+    return {**explained(data), "disk": disk_now()}
 
 
 def api_last(_body):
@@ -126,7 +131,7 @@ def api_last(_body):
     data = scan.load_last_scan()
     if data is None:
         return {"scanned": False}
-    return {**data, "files": [with_explain(x) for x in data.get("files", [])], "disk": disk_now()}
+    return {**explained(data), "disk": disk_now()}
 
 
 def api_settings(body):
@@ -239,7 +244,7 @@ def api_children(body):
         rows.append({"name": name, "path": p, "size": size, "is_dir": is_dir})
     rows.sort(key=lambda r: -r["size"])
     return {"path": path, "parent": os.path.dirname(path) if path != home else None,
-            "items": rows[:200], "indexed": sizes is not None}
+            "items": [with_explain(r) for r in rows[:200]], "indexed": sizes is not None}
 
 
 def api_reveal(body):
@@ -260,7 +265,7 @@ def api_duplicates(_body):
     for gi, (size, paths) in enumerate(groups):
         keep = scan.keeper(paths)
         items += [{**item(size, p, atimes.get(p)), "keep": p == keep, "group": gi} for p in paths]
-    return {"items": items}
+    return {"items": [with_explain(x) for x in items]}
 
 
 def api_folder_duplicates(_body):
@@ -270,7 +275,7 @@ def api_folder_duplicates(_body):
     items = []
     for gi, (size, paths, keep) in enumerate(groups):
         items += [{**item(size, p), "kind": "folder", "keep": p == keep, "group": gi} for p in paths]
-    return {"items": items}
+    return {"items": [with_explain(x) for x in items]}
 
 
 def api_snapshot_delete(body):

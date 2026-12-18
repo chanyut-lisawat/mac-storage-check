@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .config import CACHE_DIR, HOME, LAST_SCAN, REPORT_DIR, SNAP_DIR, TOP_N, min_size
 from .i18n import tr
-from .safety import category_label, classify
+from .safety import app_of, category_label, classify, describe, risk, risk_label
 from .util import gb
 from .walk import scan
 
@@ -101,10 +101,10 @@ def mode_report():
         tr("report.top_files", n=TOP_N),
         "",
         tr("report.table_files"),
-        "|---:|---|---|",
+        "|---:|---|---|---|",
     ]
     for size, p in sorted_files[:TOP_N]:
-        lines.append(f"| {gb(size).strip()} | {category_label(classify(p))} | `{p.replace('|', chr(92) + '|')}` |")
+        lines.append(f"| {gb(size).strip()} | {risk_label(risk(p))} | {app_of(p)} | `{p.replace('|', chr(92) + '|')}` |")
     lines += ["", tr("report.top_folders", n=TOP_N), "", tr("report.table_folders"), "|---:|---|"]
     for key, size in sorted_buckets[:TOP_N]:
         lines.append(f"| {gb(size).strip()} | `{key}` |")
@@ -112,9 +112,9 @@ def mode_report():
 
     with csv_path.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["size_bytes", "category", "path"])
+        w.writerow(["size_bytes", "category", "risk", "app", "path"])
         for size, p in sorted_files:
-            w.writerow([size, category_label(classify(p)), p])
+            w.writerow([size, category_label(classify(p)), risk(p), app_of(p), p])
 
     print(tr("report.saved", md=md_path, csv=csv_path, snap=snap))
 
@@ -188,6 +188,6 @@ def mode_diff():
     added = data["added"]
     print("\n" + tr("cli.diff_added", shown=min(15, data["added_total"]), total=data["added_total"]))
     for row in added[:15]:
-        print(f"{gb(row['size'])}  {category_label(classify(row['path'])):10}  {row['path']}")
+        print(f"{gb(row['size'])}  {describe(row['path'])}  {row['path']}")
     print("\n" + tr("cli.diff_removed", min=limit_mb, n=data["removed"]))
     print("\n" + tr("cli.diff_note"))

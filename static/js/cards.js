@@ -3,6 +3,7 @@
 import { $, fmt, esc } from "./dom.js";
 import { state } from "./state.js";
 import { t, locale, onLangChange } from "./i18n.js";
+import { riskBadge } from "./labels.js";
 
 function totals() {
   const cache = state.cache.reduce((a, x) => a + x.size, 0);
@@ -45,6 +46,7 @@ export function renderFolders(folders) {
     <div class="row-bar nav" data-browse="${esc(f.path)}" title="${esc(t("folders.view_sub"))}">
       <span class="name" title="${esc(f.name)}">${esc(f.name)}</span>
       <div class="track"><span style="width:${(f.size / max * 100).toFixed(1)}%"></span></div>
+      <span>${riskBadge(f)}</span>
       <button class="btn quiet reveal" data-reveal="${esc(f.path)}">${esc(t("common.finder_open"))}</button>
     </div>`).join("");
 }

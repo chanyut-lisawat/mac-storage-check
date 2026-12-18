@@ -48,10 +48,17 @@ def _entries():
 
 
 def _lookup(path):
-    """รายการในสมุดที่ตรงกับ path (เทียบทีละ segment จาก home, pattern ที่ยาวกว่าชนะ)"""
-    try:
-        parts = PurePath(path).relative_to(HOME).parts
-    except ValueError:
+    """รายการในสมุดที่ตรงกับ path (เทียบทีละ segment จาก home, pattern ที่ยาวกว่าชนะ)
+
+    รับทั้ง path ที่ขึ้นต้นด้วย HOME และด้วย realpath ของ HOME (หน้าเรียกดูใช้แบบหลัง)
+    """
+    for home in (HOME, os.path.realpath(HOME)):
+        try:
+            parts = PurePath(path).relative_to(home).parts
+            break
+        except ValueError:
+            continue
+    else:
         return None
     best = None
     for pat, entry in _entries():
@@ -85,6 +92,22 @@ def risk(path):
     if entry is not None:
         return entry["risk"]
     return "regenerates" if classify(path) == "cache" else "review"
+
+
+def risk_label(code):
+    """ป้ายที่แสดงให้ผู้ใช้ของระดับความเสี่ยง ตามภาษาปัจจุบัน"""
+    return tr(f"risk.{code}")
+
+
+def app_of(path):
+    """ชื่อแอปเจ้าของจากสมุด หรือสตริงว่างถ้าไม่รู้จัก"""
+    e = explain(path)
+    return e["app"] if e else ""
+
+
+def describe(path):
+    """ป้ายความเสี่ยงและชื่อแอป สำหรับผลลัพธ์ข้อความของ CLI"""
+    return f"{risk_label(risk(path)):16}  {app_of(path):16}"
 
 
 def is_never(path):

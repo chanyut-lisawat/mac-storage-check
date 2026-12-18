@@ -68,6 +68,42 @@ class LargeFileRows(unittest.TestCase):
         self.assertEqual(row["risk"], "review")
         self.assertIsNone(row["explain"])
 
+    def assert_rows_explained(self, rows):
+        self.assertTrue(rows)
+        for row in rows:
+            self.assertIn("risk", row, row["path"])
+            self.assertIn("explain", row, row["path"])
+
+    def test_cache_and_folder_rows_from_last_scan(self):
+        saved = {"time": "2026-12-18T13:04:36", "files": [],
+                 "folders": [{"size": 1, "name": "Library/Application Support",
+                              "path": str(H / "Library/Application Support")}],
+                 "cache": [{"size": 1, "path": str(H / "Library/Caches/com.some.app"), "category": "cache",
+                            "locked": False, "kind": "other", "last_access": None}]}
+        with mock.patch.object(gui.scan, "load_last_scan", return_value=saved):
+            d = self.post("/api/last")
+        self.assert_rows_explained(d["cache"])
+        self.assert_rows_explained(d["folders"])
+        self.assertEqual(d["cache"][0]["risk"], "regenerates")
+
+    def test_duplicate_rows(self):
+        a, b = str(H / "Movies/a.mov"), str(H / "Movies/b.mov")
+        with mock.patch.object(gui.scan, "cached_rows", return_value=[]), \
+             mock.patch.object(gui.scan, "find_duplicates", return_value=[(1, [a, b])]), \
+             mock.patch.object(gui.scan, "find_folder_duplicates", return_value=[(1, [a, b], a)]), \
+             mock.patch.object(gui.scan, "keeper", return_value=a):
+            self.assert_rows_explained(self.post("/api/duplicates")["items"])
+            self.assert_rows_explained(self.post("/api/folder_duplicates")["items"])
+
+    def test_browse_rows(self):
+        with mock.patch.object(gui.scan, "dir_sizes", return_value={}):
+            conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+            body = json.dumps({"path": str(H / "Library")})
+            conn.request("POST", "/api/children", body=body, headers={"Content-Type": "application/json"})
+            d = json.loads(conn.getresponse().read())
+            conn.close()
+        self.assert_rows_explained(d["items"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -10,7 +10,7 @@ from .duplicates import mode_duplicates, mode_folder_duplicates
 from .health import mode_health
 from .history import mode_diff, mode_report
 from .i18n import LANGS, set_lang, tr
-from .safety import category_label, classify
+from .safety import describe
 from .tools import mode_brew_upgrade, mode_tools
 from .util import gb
 from .walk import scan
@@ -20,7 +20,7 @@ def mode_scan():
     files, buckets = scan()
     print("\n" + tr("cli.top_files", n=TOP_N))
     for size, p in sorted(files, reverse=True)[:TOP_N]:
-        print(f"{gb(size)}  {category_label(classify(p)):10}  {p}")
+        print(f"{gb(size)}  {describe(p)}  {p}")
     print("\n" + tr("cli.top_folders", n=TOP_N))
     for key, size in sorted(buckets.items(), key=lambda x: -x[1])[:TOP_N]:
         print(f"{gb(size)}  {key}")

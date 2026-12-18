@@ -219,7 +219,7 @@
   "report.used": "- ใช้ไป: {used} / ทั้งหมด {total} (ว่าง {free})",
   "report.files_over": "- ไฟล์ตั้งแต่ {min} MB: {n} ไฟล์",
   "report.top_files": "## ไฟล์ใหญ่สุด {n} อันดับ",
-  "report.table_files": "| ขนาด | ประเภท | ไฟล์ |",
+  "report.table_files": "| ขนาด | ความเสี่ยง | แอป | ไฟล์ |",
   "report.top_folders": "## โฟลเดอร์ใหญ่สุด {n} อันดับ",
   "report.table_folders": "| ขนาด | โฟลเดอร์ |",
   "report.saved": "บันทึกรายงานแล้ว:\n  {md}\n  {csv}\n  snapshot: {snap}",

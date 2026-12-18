@@ -6,6 +6,7 @@ import { state } from "./state.js";
 import { openSheet } from "./sheet.js";
 import { excludeFolder } from "./settings.js";
 import { t } from "./i18n.js";
+import { riskBadge } from "./labels.js";
 
 function entryRow(x) {
   const nav = x.is_dir ? ` nav" data-browse="${esc(x.path)}` : "";
@@ -15,7 +16,7 @@ function entryRow(x) {
   return `
     <div class="entry${nav}">
       <span class="sz">${fmt(x.size)}</span>
-      <span class="name">${x.is_dir ? "📁" : "📄"} ${esc(x.name)}</span>
+      <span class="name">${x.is_dir ? "📁" : "📄"} ${esc(x.name)} ${riskBadge(x)}</span>
       <button class="btn quiet reveal" data-reveal="${esc(x.path)}">${esc(t("common.finder_open"))}</button>
       ${exclude}
     </div>`;
