@@ -1,9 +1,13 @@
 """ด่านป้องกันการลบ: ป้ายประเภท รายการห้ามลบ และการย้ายไปถังขยะ"""
 
+import fnmatch
+import json
 import os
 
-from .config import HOME
-from .i18n import tr
+from pathlib import PurePath
+
+from .config import BASE, HOME
+from .i18n import DEFAULT_LANG, get_lang, tr
 from .platforms import CACHE, NEVER, trash
 
 
@@ -19,6 +23,68 @@ def classify(path):
 def category_label(code):
     """ป้ายที่แสดงให้ผู้ใช้ของรหัสประเภท ตามภาษาปัจจุบัน"""
     return tr(f"category.{code}")
+
+
+# ระดับความเสี่ยง จากลบได้สบายใจที่สุดไปถึงห้ามลบ
+RISKS = ("regenerates", "rebuildable", "review", "personal", "never")
+
+EXPLAIN_FILE = BASE / "static" / "explain.json"
+_explain_cache = {}
+
+
+def _entries():
+    """รายการในสมุดอธิบาย พร้อม pattern ที่แยกเป็น segment แล้ว (อ่านแต่ละไฟล์ครั้งเดียว)
+
+    สมุดหายหรือเสียหายถือว่าว่าง ทุกรายการจึงแค่ไม่มีคำอธิบาย หน้าผลสแกนไม่พัง
+    """
+    if EXPLAIN_FILE not in _explain_cache:
+        try:
+            data = json.loads(EXPLAIN_FILE.read_text(encoding="utf-8"))
+            entries = [(PurePath(m).parts, e) for e in data["entries"] for m in e["match"]]
+        except (OSError, ValueError, KeyError, TypeError):
+            entries = []
+        _explain_cache[EXPLAIN_FILE] = entries
+    return _explain_cache[EXPLAIN_FILE]
+
+
+def _lookup(path):
+    """รายการในสมุดที่ตรงกับ path (เทียบทีละ segment จาก home, pattern ที่ยาวกว่าชนะ)"""
+    try:
+        parts = PurePath(path).relative_to(HOME).parts
+    except ValueError:
+        return None
+    best = None
+    for pat, entry in _entries():
+        if len(pat) <= len(parts) and all(fnmatch.fnmatchcase(p, q) for p, q in zip(parts, pat)):
+            if best is None or len(pat) > best[0]:
+                best = (len(pat), entry)
+    return best[1] if best else None
+
+
+def explain(path, lang=None):
+    """คำอธิบายจากสมุดของ path ตามภาษา lang (ค่าเริ่มต้นคือภาษาปัจจุบัน) หรือ None ถ้าไม่รู้จัก"""
+    entry = _lookup(path)
+    if entry is None:
+        return None
+    texts = entry.get("text", {})
+    text = texts.get(lang or get_lang()) or texts.get(DEFAULT_LANG)
+    if not text:
+        return None
+    return {"id": entry["id"], "app": entry["app"], "what": text["what"], "loss": text["loss"],
+            "risk": "never" if is_never(path) else entry["risk"], "manage_in": entry.get("manage_in")}
+
+
+def risk(path):
+    """ระดับความเสี่ยงของ path: regenerates, rebuildable, review, personal หรือ never
+
+    ป้าย ⛔ เดิมชนะสมุดเสมอ cache ที่สมุดไม่รู้จักถือว่าสร้างใหม่เองได้ ที่เหลือให้ผู้ใช้ตัดสินเอง
+    """
+    if is_never(path):
+        return "never"
+    entry = _lookup(path)
+    if entry is not None:
+        return entry["risk"]
+    return "regenerates" if classify(path) == "cache" else "review"
 
 
 def is_never(path):

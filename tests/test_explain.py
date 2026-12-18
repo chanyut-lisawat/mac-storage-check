@@ -1,0 +1,151 @@
+"""ตรวจสมุดอธิบาย: explain(path) บอกว่าเป็นของแอปไหน คืออะไร ลบแล้วเสียอะไร และระดับความเสี่ยง
+
+รัน: python3 -m unittest discover tests
+"""
+
+import json
+import sys
+import tempfile
+import unittest
+
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from storagecheck import safety
+from storagecheck.i18n import set_lang
+
+H = safety.HOME
+AERIAL = str(H / "Library/Application Support/com.apple.wallpaper/aerials/videos/ABC.mov")
+
+
+class Explain(unittest.TestCase):
+    def setUp(self):
+        set_lang("en")
+
+    def tearDown(self):
+        set_lang("th")
+
+    def test_aerial_videos_regenerate(self):
+        e = safety.explain(AERIAL)
+        self.assertEqual(e["risk"], "regenerates")
+        self.assertEqual(e["app"], "macOS")
+
+    def test_browser_updater_cache_regenerates(self):
+        path = str(H / "Library/Application Support/Google/GoogleUpdater/crx_cache/abc123")
+        self.assertEqual(safety.risk(path), "regenerates")
+
+    def test_flashcard_collection_is_personal(self):
+        self.assertEqual(safety.risk(str(H / "Library/Application Support/Anki2/User 1/collection.anki2")), "personal")
+
+    def test_text_follows_language(self):
+        en = safety.explain(AERIAL)["what"]
+        set_lang("th")
+        self.assertNotEqual(safety.explain(AERIAL)["what"], en)
+        self.assertEqual(safety.explain(AERIAL, "en")["what"], en)
+
+
+class BookData(unittest.TestCase):
+    """ข้อมูลในสมุดจริงต้องครบและไม่ขัดกับกฎความปลอดภัยเดิม"""
+
+    def setUp(self):
+        self.entries = json.loads(safety.EXPLAIN_FILE.read_text(encoding="utf-8"))["entries"]
+
+    def test_every_entry_has_both_languages(self):
+        for e in self.entries:
+            for lang in ("th", "en"):
+                self.assertTrue(e["text"][lang]["what"] and e["text"][lang]["loss"], f"{e['id']} {lang}")
+
+    def test_risk_is_a_known_level(self):
+        for e in self.entries:
+            self.assertIn(e["risk"], safety.RISKS, e["id"])
+
+    def test_ids_and_patterns_are_unique(self):
+        ids = [e["id"] for e in self.entries]
+        patterns = [m for e in self.entries for m in e["match"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(len(patterns), len(set(patterns)))
+
+    def test_no_entry_downgrades_a_never_path(self):
+        for e in self.entries:
+            for m in e["match"]:
+                if safety.is_never(str(H / m)):
+                    self.assertEqual(e["risk"], "never", e["id"])
+
+    def test_lower_than_review_has_a_source(self):
+        for e in self.entries:
+            if e["risk"] in ("regenerates", "rebuildable"):
+                self.assertTrue(e.get("source"), e["id"])
+
+
+def entry(id, match, risk="review", **extra):
+    text = {"what": f"{id} what", "loss": f"{id} loss"}
+    return {"id": id, "match": match, "app": id, "risk": risk, "text": {"th": text, "en": text}, **extra}
+
+
+class Matching(unittest.TestCase):
+    """กติกาการจับคู่ ใช้สมุดชั่วคราวเพื่อไม่ผูกกับข้อมูลจริง"""
+
+    def use(self, *entries):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        f = Path(d.name) / "explain.json"
+        f.write_text(json.dumps({"version": 1, "entries": list(entries)}), encoding="utf-8")
+        patcher = mock.patch.object(safety, "EXPLAIN_FILE", f)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_longer_pattern_wins(self):
+        self.use(entry("app", ["Library/App"]), entry("app_cache", ["Library/App/CachedData"]))
+        self.assertEqual(safety.explain(str(H / "Library/App/CachedData/x.bin"))["id"], "app_cache")
+        self.assertEqual(safety.explain(str(H / "Library/App/User/x.db"))["id"], "app")
+
+    def test_matches_whole_segments_only(self):
+        self.use(entry("steam", ["Library/Steam"]))
+        self.assertIsNone(safety.explain(str(H / "Library/SteamVR/big.bin")))
+        self.assertEqual(safety.explain(str(H / "Library/Steam"))["id"], "steam")
+
+    def test_wildcard_inside_a_segment(self):
+        self.use(entry("hf", [".cache/huggingface/hub/models--*"]))
+        self.assertEqual(safety.explain(str(H / ".cache/huggingface/hub/models--bert/blob"))["id"], "hf")
+
+    def test_unknown_and_outside_home(self):
+        self.use(entry("app", ["Library/App"]))
+        self.assertIsNone(safety.explain(str(H / "Movies/clip.mov")))
+        self.assertIsNone(safety.explain("/Library/App/x"))
+
+    def test_broken_book_means_no_explanations(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        f = Path(d.name) / "explain.json"
+        f.write_text('{"entries": [,]}', encoding="utf-8")
+        for path in (f, Path(d.name) / "missing.json"):
+            with mock.patch.object(safety, "EXPLAIN_FILE", path):
+                self.assertIsNone(safety.explain(str(H / "Library/App/x")))
+                self.assertEqual(safety.risk(str(H / "Movies/clip.mov")), "review")
+
+    def test_missing_language_falls_back_to_thai(self):
+        e = entry("app", ["Library/App"])
+        del e["text"]["en"]
+        self.use(e)
+        self.assertEqual(safety.explain(str(H / "Library/App/x"), "en")["what"], "app what")
+
+    def test_risk_comes_from_the_book(self):
+        self.use(entry("cards", ["Library/Cards"], risk="personal"))
+        self.assertEqual(safety.risk(str(H / "Library/Cards/collection.db")), "personal")
+
+    def test_never_wins_over_the_book(self):
+        self.use(entry("bad", ["Library/Keychains"], risk="regenerates"))
+        path = str(H / "Library/Keychains/login.keychain-db")
+        self.assertEqual(safety.risk(path), "never")
+        self.assertEqual(safety.explain(path)["risk"], "never")
+
+    def test_risk_without_an_entry(self):
+        self.use()
+        self.assertEqual(safety.risk(str(H / "Library/Caches/com.some.app/x")), "regenerates")
+        self.assertEqual(safety.risk(str(H / "Movies/clip.mov")), "review")
+
+
+if __name__ == "__main__":
+    unittest.main()

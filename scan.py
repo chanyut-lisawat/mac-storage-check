@@ -19,7 +19,7 @@ from storagecheck.cleanup import cache_candidates
 from storagecheck.config import HOME, SNAP_DIR, load_settings, save_settings
 from storagecheck.duplicates import find_duplicates, find_folder_duplicates, keeper
 from storagecheck.history import clear_last_scan, diff_data, list_snapshots, load_last_scan, mode_report, prune_last_scan, save_last_scan, weekly_snapshot
-from storagecheck.safety import classify, in_home, is_never, move_to_trash
+from storagecheck.safety import classify, explain, in_home, is_never, move_to_trash, risk
 from storagecheck.tools import brew_upgrade, mode_brew_upgrade, mode_tools
 from storagecheck.walk import cached_rows, clear_index, dir_size, dir_sizes, scanned_dir_size, scan
 from storagecheck.cli import main

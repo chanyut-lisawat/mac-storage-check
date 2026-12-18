@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "macos.aerial_videos",
+      "match": [
+        "Library/Application Support/com.apple.wallpaper/aerials"
+      ],
+      "app": "macOS",
+      "risk": "regenerates",
+      "source": "https://support.apple.com/guide/mac-help/change-your-screen-saver-mchl68d2a3ac/mac",
+      "text": {
+        "th": {
+          "what": "วิดีโอภาพพักหน้าจอและวอลเปเปอร์แบบเคลื่อนไหว (Aerial) ที่ macOS ดาวน์โหลดไว้",
+          "loss": "macOS ดาวน์โหลดใหม่เมื่อเลือกใช้ภาพนั้นอีกครั้ง"
+        },
+        "en": {
+          "what": "Aerial screen saver and wallpaper videos downloaded by macOS",
+          "loss": "macOS downloads them again when you use that Aerial"
+        }
+      }
+    },
+    {
+      "id": "google.updater_crx_cache",
+      "match": [
+        "Library/Application Support/Google/GoogleUpdater/crx_cache"
+      ],
+      "app": "Google Updater",
+      "risk": "regenerates",
+      "source": "https://support.google.com/chrome/a/answer/14367227",
+      "text": {
+        "th": {
+          "what": "ไฟล์ติดตั้งที่ตัวอัปเดตของ Google ดาวน์โหลดเก็บไว้ (เช่นตัวอัปเดต Chrome)",
+          "loss": "ตัวอัปเดตดาวน์โหลดใหม่เมื่อต้องอัปเดตครั้งถัดไป"
+        },
+        "en": {
+          "what": "Installer files downloaded by Google's updater (for example Chrome updates)",
+          "loss": "The updater downloads them again at the next update"
+        }
+      }
+    },
+    {
+      "id": "anki.collection",
+      "match": [
+        "Library/Application Support/Anki2"
+      ],
+      "app": "Anki",
+      "risk": "personal",
+      "manage_in": "Anki",
+      "text": {
+        "th": {
+          "what": "ชุดการ์ดคำศัพท์ ประวัติการทบทวน และไฟล์สื่อของ Anki",
+          "loss": "การ์ดและประวัติการทบทวนที่ยังไม่ได้ซิงก์หรือสำรองไว้จะหายถาวร"
+        },
+        "en": {
+          "what": "Anki decks, review history and media files",
+          "loss": "Cards and review history that were not synced or backed up are lost for good"
+        }
+      }
+    }
+  ]
+}

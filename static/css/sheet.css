@@ -51,3 +51,15 @@
 .entry.nav:hover { background: rgba(10,132,255,.06); }
 .entry .reveal { white-space: nowrap; font-size: 12px; padding: 4px 8px; }
 .note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.explain { display: block; grid-column: 1 / -1; margin: -2px 0 2px 136px; font-size: 12px; }  /* ใต้ชื่อไฟล์ นอก label เพื่อไม่ให้กดแล้วติ๊กไปด้วย */
+.explain summary { cursor: pointer; list-style: none; display: flex; gap: 6px; align-items: center; }
+.explain summary::-webkit-details-marker { display: none; }
+.explain p { margin: 4px 0 0; color: var(--text); word-break: normal; }
+.explain .note { color: var(--muted); font-style: italic; }
+.explain .app { color: var(--muted); }
+.risk { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+        background: rgba(110,110,115,.15); color: var(--muted); }
+.risk-regenerates { background: rgba(36,138,61,.15); color: var(--ok); }
+.risk-rebuildable { background: rgba(10,132,255,.15); color: var(--accent); }
+.risk-review { background: rgba(178,80,0,.15); color: var(--warn); }
+.risk-personal, .risk-never { background: rgba(215,0,21,.12); color: var(--danger); }

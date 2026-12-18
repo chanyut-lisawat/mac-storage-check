@@ -18,7 +18,7 @@ from pathlib import Path
 
 import scan
 from storagecheck import health
-from storagecheck.i18n import set_lang, tr
+from storagecheck.i18n import LANGS, set_lang, tr
 from storagecheck.platforms import disk_bytes, is_link_path, reveal
 
 PORT = int(os.environ.get("STORAGECHECK_PORT", "8765"))
@@ -85,6 +85,20 @@ def item(size, path, atime=None):
             "locked": scan.is_never(path), "kind": kind_of(path), "last_access": atime}
 
 
+def with_explain(row):
+    """เติมระดับความเสี่ยงและคำอธิบายจากสมุดตอนส่งออก (ไม่เก็บลงผลสแกน สมุดเปลี่ยนเมื่อไรก็ได้คำอธิบายใหม่)
+
+    ส่งข้อความทั้งสองภาษา หน้าเว็บจึงสลับภาษาได้ทันทีโดยไม่ต้องขอข้อมูลใหม่
+    """
+    path = row["path"]
+    e = scan.explain(path, LANGS[0])
+    if e is not None:
+        texts = {lang: scan.explain(path, lang) for lang in LANGS}
+        e = {"id": e["id"], "app": e["app"], "manage_in": e["manage_in"],
+             "text": {lang: {"what": t["what"], "loss": t["loss"]} for lang, t in texts.items()}}
+    return {**row, "risk": scan.risk(path), "explain": e}
+
+
 def disk_now():
     total, used, free = shutil.disk_usage(scan.HOME)
     return {"total": total, "used": used, "free": free}
@@ -104,7 +118,7 @@ def api_scan(_body):
         "cache": [item(s, str(p)) for s, p in scan.cache_candidates()],
     }
     scan.save_last_scan(data)
-    return {**data, "disk": disk_now()}
+    return {**data, "files": [with_explain(x) for x in data["files"]], "disk": disk_now()}
 
 
 def api_last(_body):
@@ -112,7 +126,7 @@ def api_last(_body):
     data = scan.load_last_scan()
     if data is None:
         return {"scanned": False}
-    return {**data, "disk": disk_now()}
+    return {**data, "files": [with_explain(x) for x in data.get("files", [])], "disk": disk_now()}
 
 
 def api_settings(body):
