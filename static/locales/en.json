@@ -289,6 +289,7 @@
   "api.browse.not_allowed": "Cannot open: outside your home folder or not a folder",
   "api.reveal.not_allowed": "Cannot open: outside your home folder or does not exist",
   "api.trash.personal_unconfirmed": "{n} items are personal data and need an extra confirmation before moving to the Trash",
+  "api.plan.bad_target": "The target must be a number",
   "api.trash.none_selected": "No items selected",
   "api.trash.done": "Moved to Trash",
 
@@ -329,5 +330,25 @@
   "health.updates.timeout": "The check took too long. Try again when you are online.",
   "health.name.cpu": "CPU now",
   "health.cpu.msg": "{names}",
-  "health.cpu.hint": "A snapshot at the moment you pressed the button. Brief spikes are normal. If it stays high, check Activity Monitor and quit the app yourself. This tool does not quit anything."
+  "health.cpu.hint": "A snapshot at the moment you pressed the button. Brief spikes are normal. If it stays high, check Activity Monitor and quit the app yourself. This tool does not quit anything.",
+
+  "plan.btn": "Free up a target",
+  "plan.title": "Free up a target amount",
+  "plan.sub": "Type how much space you need. The plan uses cache and large files from the last scan, lowest risk first",
+  "plan.goal": "Space needed",
+  "plan.make": "Make plan",
+  "plan.loading": "Making the plan…",
+  "plan.bad_goal": "Enter a number of GB greater than 0",
+  "plan.no_scan": "No scan yet. Scan first, then come back to make a plan",
+  "plan.empty": "The last scan has nothing the plan can use",
+  "plan.enough": "This plan frees {size}, meeting the {target} target",
+  "plan.short": "Everything together frees {size} of the {target} target, {missing} short",
+  "plan.from_scan": "From the scan at {time} (not rescanned)",
+  "plan.counted_part": "Counts only the part not already counted, out of {size} in total",
+  "plan.step_sum": "This step {size} · total {total}",
+  "plan.manual": "Your choice",
+  "plan.manual_note": "Personal data. The plan never picks it; decide yourself from that item's card",
+  "plan.view_only": "This plan is view-only; nothing has been deleted. ✓ marks what the plan picks",
+  "plan.source.cache": "cache",
+  "plan.source.large": "large file"
 }

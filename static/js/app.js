@@ -10,6 +10,7 @@ import { runScan, loadLast } from "./scan.js";
 import { saveReport, compareSelected, weeklySummary, loadSnapshots, initCompare } from "./compare.js";
 import { toolsSheet } from "./tools.js";
 import { healthSheet } from "./health.js";
+import { planSheet } from "./plan.js";
 import { openDuplicates, openFolderDuplicates } from "./dups.js";
 import { initBrowser } from "./browse.js";
 import { loadSettings, initSettings } from "./settings.js";
@@ -50,6 +51,7 @@ $("big-btn").onclick = () => {
 };
 
 $("health-btn").onclick = () => openSheet(healthSheet);
+$("plan-btn").onclick = () => openSheet(planSheet);
 $("tools-btn").onclick = () => openSheet(toolsSheet);
 $("dups-btn").onclick = openDuplicates;
 $("fdups-btn").onclick = openFolderDuplicates;

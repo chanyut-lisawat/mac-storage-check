@@ -8,6 +8,7 @@
 import contextlib
 import io
 import json
+import math
 import os
 import shutil
 import threading
@@ -17,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import scan
-from storagecheck import health
+from storagecheck import health, plan
 from storagecheck.i18n import LANGS, set_lang, tr
 from storagecheck.platforms import disk_bytes, is_link_path, reveal
 
@@ -133,6 +134,21 @@ def api_last(_body):
     if data is None:
         return {"scanned": False}
     return {**explained(data), "disk": disk_now()}
+
+
+def api_plan(body):
+    """แผนคืนพื้นที่ให้ได้ target_bytes จากผลสแกนล่าสุด (ไม่สแกนใหม่ ยังไม่ลบอะไร)"""
+    target = body.get("target_bytes")
+    if isinstance(target, bool) or not isinstance(target, (int, float)) or not math.isfinite(target):
+        return fail("api.plan.bad_target")
+    data = scan.load_last_scan()
+    if data is None:
+        return {"scanned": False}
+    p = plan.plan(int(target), plan.candidates(data))
+    for step in p["steps"]:
+        step["items"] = [with_explain(x) for x in step["items"]]
+    p["manual"] = [with_explain(x) for x in p["manual"]]
+    return {**p, "scan_time": data.get("time")}
 
 
 def api_settings(body):
@@ -306,6 +322,7 @@ def api_trash(body):
 ROUTES = {
     "/api/scan": api_scan,
     "/api/last": api_last,
+    "/api/plan": api_plan,
     "/api/settings": api_settings,
     "/api/exclude": api_exclude,
     "/api/report": api_report,

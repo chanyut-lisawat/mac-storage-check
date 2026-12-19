@@ -108,3 +108,20 @@ body {
 .more-body .entry { font-size: 13px; }
 pre.out { white-space: pre-wrap; word-break: break-word; font: 12px/1.5 ui-monospace, Menlo, monospace;
           background: var(--bg); border-radius: 12px; padding: 14px; max-height: 320px; overflow: auto; margin: 0; color: var(--muted); }
+
+/* ---------- แผนคืนพื้นที่ ---------- */
+.plan-goal { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+.plan-goal input { width: 90px; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--card); color: var(--text); }
+.plan-summary { font-weight: 600; margin: 0 0 4px; }
+.plan-summary.short { color: var(--warn); }
+.plan-step { margin-top: 20px; }
+.plan-step h3 { font-size: 15px; margin: 0 0 6px; display: flex; justify-content: space-between; gap: 12px; }
+.plan-step h3 span { font-weight: 400; color: var(--muted); font-size: 13px; }
+.plan-step .meter { height: 6px; margin-bottom: 6px; }
+.plan-item { display: grid; grid-template-columns: 20px 80px 1fr; gap: 8px; padding: 8px 0;
+  border-bottom: 1px solid var(--line); color: var(--muted); }
+.plan-item.picked { color: var(--text); }
+.plan-item .plan-mark { color: var(--ok); font-weight: 700; }
+.plan-item .name small { display: block; color: var(--muted); font-size: 12px; word-break: break-all; }
+.plan-item .plan-what { margin-top: 2px; }
