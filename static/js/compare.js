@@ -4,6 +4,7 @@ import { $, esc, fmt, shortPath, job } from "./dom.js";
 import { api, revealInFinder } from "./api.js";
 import { alertBox, confirmBox, pickDialog } from "./dialog.js";
 import { t, locale, onLangChange } from "./i18n.js";
+import { refreshReclaimed } from "./reclaimed.js";
 
 let snapshots = [];
 let selectedName = null;        // snapshot ที่เลือกไว้สำหรับเทียบและลบ
@@ -69,6 +70,7 @@ async function deleteSnapshot() {
     const r = await api("/api/snapshot_delete", { snapshot: cur.name });
     if (!r.ok) throw new Error(r.output || t("compare.delete_move_failed"));
     selectedName = null;
+    refreshReclaimed();
     await loadSnapshots();
   } catch (e) {
     await alertBox(t("compare.delete_failed", { message: e.message }),

@@ -2,6 +2,7 @@
 
 import { $, esc, fmt, shortPath, setBusy } from "./dom.js";
 import { alertBox, confirmBox } from "./dialog.js";
+import { refreshReclaimed } from "./reclaimed.js";
 import { api, revealInFinder } from "./api.js";
 import { state } from "./state.js";
 import { t, locale, onLangChange } from "./i18n.js";
@@ -50,7 +51,7 @@ function render() {
     $("sheet-text").innerHTML = `<div class="empty">${esc(t("trash_log.none"))}</div>`;
     return;
   }
-  $("sheet-text").innerHTML = `<p class="plan-summary">${esc(t("trash_log.total", { total: fmt(data.reclaimed_total) }))}</p>
+  $("sheet-text").innerHTML = `<p class="plan-summary">${esc(t("trash_log.total", { total: fmt(data.reclaimed_total) }))} · ${esc(t("reclaimed.note"))}</p>
     <p class="note">${esc(t("trash_log.note"))}</p>` + data.batches.map(batch).join("");
   document.querySelectorAll("#sheet-text .log-reveal").forEach(b => { b.onclick = () => revealInFinder(b.dataset.path); });
   document.querySelectorAll("#sheet-text .log-restore").forEach(b => { b.onclick = () => restore(b.dataset.id); });
@@ -87,6 +88,7 @@ async function restore(id) {
       await alertBox(text, { title: t("restore.done_title"), tone: failed.length ? "warn" : "ok" });
     }
   }
+  refreshReclaimed();
   if (state.sheet === trashLogSheet) trashLogSheet.load();
 }
 

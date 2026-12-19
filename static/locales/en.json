@@ -365,8 +365,8 @@
   "plan.and": " and ",
 
   "trash_log.none": "Nothing has been moved to the Trash yet",
-  "trash_log.header": "== Moved to the Trash {n} times, {total} in total ==",
-  "trash_log.header.one": "== Moved to the Trash {n} time, {total} in total ==",
+  "trash_log.header": "== Moved to the Trash {n} times · Reclaimed {total} ==",
+  "trash_log.header.one": "== Moved to the Trash {n} time · Reclaimed {total} ==",
   "trash_log.items": "{n} items",
   "trash_log.items.one": "{n} item",
   "trash_log.source.cache": "cache",
@@ -384,8 +384,8 @@
   "trash_log.title": "Recently moved to Trash",
   "trash_log.sub": "What this app moved to the Trash, with where each item is now",
   "trash_log.loading": "Reading the history…",
-  "trash_log.total": "Moved to the Trash so far: {total}",
-  "trash_log.note": "Space is freed only when the Trash is emptied. Click \"Restore\" to put an item back where it was",
+  "trash_log.total": "Reclaimed so far: {total}",
+  "trash_log.note": "Click \"Restore\" to put an item back where it was; restored items come off the reclaimed total",
   "cli.ids_only_restore": "ids can only be given to the restore mode",
   "cli.help_ids": "For the restore mode: batch or item ids from trash-log",
   "restore.none": "No items match those ids. See the ids with trash-log",
@@ -408,5 +408,7 @@
   "restore.done_title": "Restored",
   "restore.done": "Restored {n} items to where they were",
   "restore.done.one": "Restored {n} item to where it was",
-  "restore.failed_title": "Could not restore"
+  "restore.failed_title": "Could not restore",
+  "reclaimed.hero": "Reclaimed {total}",
+  "reclaimed.note": "Space is freed only when you empty the Trash"
 }

@@ -36,6 +36,7 @@ class TempHomeAndTrash(unittest.TestCase):
         self.fake = FakeTrash(self.bin)
         for p in (mock.patch.object(safety, "HOME", Path(self.home)),
                   mock.patch.object(safety, "trash", self.fake),
+                  mock.patch.object(safety, "TRASH_DIRS", (self.bin,)),
                   mock.patch.object(ledger, "LOG_FILE", self.log)):
             p.start()
             self.addCleanup(p.stop)
@@ -98,6 +99,40 @@ class Record(TempHomeAndTrash):
         self.assertEqual(ledger.MAX_BATCHES, 200)
 
 
+class Reclaimed(TempHomeAndTrash):
+    def restore(self, ids):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return safety.restore(ids)
+
+    def test_restore_takes_the_size_back_off_once(self):
+        a, b = self.make("a/a.bin", 5000), self.make("a/b.bin", 9000)
+        self.trash([a], "cache")
+        self.trash([b], "cache")
+        total = ledger.reclaimed_total()
+        first = ledger.batches()[1]["items"][0]
+        self.assertEqual(self.restore([first["id"]]), {first["id"]: "restored"})
+        self.assertEqual(ledger.reclaimed_total(), total - first["size"])
+        self.restore([first["id"]])                                    # ซ้ำ: ไม่หักอีก
+        self.assertEqual(ledger.reclaimed_total(), total - first["size"])
+
+    def test_failed_restore_does_not_change_the_total(self):
+        a = self.make("a/a.bin", 5000)
+        self.trash([a], "cache")
+        total = ledger.reclaimed_total()
+        item = ledger.batches()[0]["items"][0]
+        self.make("a/a.bin", 10)                                       # ที่เดิมมีไฟล์อยู่แล้ว
+        self.assertEqual(self.restore([item["id"]]), {item["id"]: "destination_exists"})
+        self.assertEqual(ledger.reclaimed_total(), total)
+
+    def test_total_survives_trimming_old_batches(self):
+        with mock.patch.object(ledger, "MAX_BATCHES", 2):
+            for i in range(4):
+                self.trash([self.make(f"a/f{i}", 5000)], "cache")
+            self.assertEqual(len(ledger.batches()), 2)
+            each = ledger.batches()[0]["items"][0]["size"]
+            self.assertEqual(ledger.reclaimed_total(), 4 * each)
+
+
 class Cli(TempHomeAndTrash):
     def test_trash_log_lists_batches_with_source_and_state(self):
         set_lang("en")
@@ -111,6 +146,8 @@ class Cli(TempHomeAndTrash):
         self.assertIn("command line", text)
         self.assertIn("In the Trash", text)
         self.assertIn(a, text)
+        self.assertIn("Reclaimed", text)
+        self.assertIn("empty the Trash", text)
 
     def test_trash_log_when_empty(self):
         with contextlib.redirect_stdout(io.StringIO()) as out:

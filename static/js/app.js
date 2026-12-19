@@ -15,6 +15,7 @@ import { trashLogSheet } from "./trashlog.js";
 import { openDuplicates, openFolderDuplicates } from "./dups.js";
 import { initBrowser } from "./browse.js";
 import { loadSettings, initSettings } from "./settings.js";
+import { refreshReclaimed } from "./reclaimed.js";
 
 initSheet();
 initBrowser();
@@ -69,3 +70,4 @@ renderCards();
 loadSettings();
 loadLast();
 loadSnapshots();
+refreshReclaimed();

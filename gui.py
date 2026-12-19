@@ -317,6 +317,11 @@ def api_trash_log(_body):
     return {"batches": ledger.batches(), "reclaimed_total": ledger.reclaimed_total()}
 
 
+def api_reclaimed(_body):
+    """ยอด "คืนพื้นที่ไปแล้ว" สำหรับหัวหน้าเว็บ (ไม่ตรวจสถานะสดของทุกรายการ จึงเรียกได้บ่อย)"""
+    return {"reclaimed_total": ledger.reclaimed_total()}
+
+
 def api_restore(body):
     """ย้ายรายการจากประวัติกลับที่เดิม ids เป็น id ของกลุ่มหรือของรายการ คืนผลรายตัว"""
     ids = body.get("ids")
@@ -362,6 +367,7 @@ ROUTES = {
     "/api/trash": api_trash,
     "/api/trash_log": api_trash_log,
     "/api/restore": api_restore,
+    "/api/reclaimed": api_reclaimed,
     "/api/reveal": api_reveal,
     "/api/duplicates": api_duplicates,
     "/api/children": api_children,

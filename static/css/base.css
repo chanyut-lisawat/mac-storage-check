@@ -140,3 +140,6 @@ pre.out { white-space: pre-wrap; word-break: break-word; font: 12px/1.5 ui-monos
 .plan-item .plan-mark { color: var(--ok); font-weight: 700; }
 .plan-item .name small { display: block; color: var(--muted); font-size: 12px; word-break: break-all; }
 .plan-item .plan-what { margin-top: 2px; }
+
+/* ---------- ยอดคืนพื้นที่ใต้หัวหน้าเว็บ ---------- */
+.reclaimed { margin-top: 4px; color: var(--accent); font-size: 14px; }

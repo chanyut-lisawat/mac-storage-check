@@ -345,7 +345,7 @@
   "plan.and": "และ",
 
   "trash_log.none": "ยังไม่มีประวัติการย้ายไปถังขยะ",
-  "trash_log.header": "== ย้ายไปถังขยะไปแล้ว {n} ครั้ง รวม {total} ==",
+  "trash_log.header": "== ย้ายไปถังขยะ {n} ครั้ง · คืนพื้นที่ไปแล้ว {total} ==",
   "trash_log.items": "{n} รายการ",
   "trash_log.source.cache": "cache",
   "trash_log.source.large": "ไฟล์ใหญ่",
@@ -362,8 +362,8 @@
   "trash_log.title": "ย้ายไปถังขยะล่าสุด",
   "trash_log.sub": "รายการที่โปรแกรมนี้ย้ายไปถังขยะ พร้อมสถานะตอนนี้",
   "trash_log.loading": "กำลังอ่านประวัติ…",
-  "trash_log.total": "ย้ายไปถังขยะไปแล้วรวม {total}",
-  "trash_log.note": "พื้นที่จะว่างจริงเมื่อล้างถังขยะ กด \"ย้ายกลับ\" เพื่อกู้คืนไปที่เดิม",
+  "trash_log.total": "คืนพื้นที่ไปแล้วรวม {total}",
+  "trash_log.note": "กด \"ย้ายกลับ\" เพื่อกู้คืนไปที่เดิม ยอดคืนพื้นที่จะหักส่วนที่ย้ายกลับออก",
   "cli.ids_only_restore": "id ใช้ได้กับโหมด restore เท่านั้น",
   "cli.help_ids": "สำหรับโหมด restore: id ของกลุ่มหรือรายการจาก trash-log",
   "restore.none": "ไม่พบรายการตาม id ที่ให้มา ดู id ได้จาก trash-log",
@@ -382,5 +382,7 @@
   "restore.busy": "กำลังย้ายกลับ {n} รายการ…",
   "restore.done_title": "ย้ายกลับแล้ว",
   "restore.done": "ย้ายกลับไปที่เดิมแล้ว {n} รายการ",
-  "restore.failed_title": "ย้ายกลับไม่สำเร็จ"
+  "restore.failed_title": "ย้ายกลับไม่สำเร็จ",
+  "reclaimed.hero": "คืนพื้นที่ไปแล้ว {total}",
+  "reclaimed.note": "พื้นที่จะว่างจริงเมื่อล้างถังขยะ"
 }

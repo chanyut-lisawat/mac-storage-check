@@ -7,6 +7,7 @@ import { t } from "./i18n.js";
 import { selectedPaths, renderList, updateSheetSum } from "./sheet.js";
 import { renderCards } from "./cards.js";
 import { alertBox, confirmBox } from "./dialog.js";
+import { refreshReclaimed } from "./reclaimed.js";
 
 /* ยืนยันอีกครั้งสำหรับข้อมูลส่วนตัว โดยแสดงชื่อรายการ (ลบแล้วหายถาวรเมื่อล้างถังขยะ) */
 function confirmPersonal(paths) {
@@ -50,6 +51,7 @@ export async function trashSelected(afterRemove) {
       return;
     }
     afterRemove(paths);
+    refreshReclaimed();
     renderList();
     renderCards();
     await alertBox(t("trash.done", vars), { title: t("trash.done_title"), tone: "ok" });

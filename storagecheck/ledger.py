@@ -97,14 +97,17 @@ def items_for(ids):
 
 
 def mark_restored(item_ids):
-    """บันทึกว่ารายการเหล่านี้ถูกย้ายกลับที่เดิมแล้ว"""
+    """บันทึกว่ารายการเหล่านี้ถูกย้ายกลับที่เดิมแล้ว และหักขนาดออกจากยอดคืนพื้นที่ (ครั้งเดียวต่อรายการ)"""
     done = set(item_ids)
     with _lock:
         data = _load()
+        back = 0
         for b in data["batches"]:
             for i in b["items"]:
-                if i["id"] in done:
+                if i["id"] in done and i["status"] != "restored":
                     i["status"] = "restored"
+                    back += i["size"]
+        data["reclaimed_total"] = max(0, data.get("reclaimed_total", 0) - back)
         _save(data)
 
 
@@ -128,7 +131,11 @@ def batches():
 
 
 def reclaimed_total():
-    """ขนาดรวมที่เคยย้ายไปถังขยะทั้งหมด (ไม่ลดลงเมื่อประวัติเก่าถูกตัด)"""
+    """ขนาดรวมที่ย้ายไปถังขยะ หักส่วนที่ย้ายกลับด้วยโปรแกรมนี้ (ไม่ลดลงเมื่อประวัติเก่าถูกตัด)
+
+    การลาก Put Back ใน Finder ไม่ถูกหัก: สถานะ back ดูจากว่ามีของอยู่ที่เดิม
+    ซึ่ง cache ที่สร้างใหม่เองก็ทำให้เป็นแบบนั้น จึงใช้เป็นหลักฐานการย้ายกลับไม่ได้
+    """
     with _lock:
         return _load().get("reclaimed_total", 0)
 
@@ -143,6 +150,7 @@ def mode_trash_log():
         print(tr("trash_log.none"))
         return
     print("\n" + tr("trash_log.header", n=len(all_batches), total=gb(reclaimed_total()).strip()))
+    print(tr("reclaimed.note"))
     for b in all_batches[:CLI_BATCHES]:
         size = sum(i["size"] for i in b["items"])
         when = b["time"].replace("T", " ")
