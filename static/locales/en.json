@@ -365,6 +365,7 @@
   "plan.and": " and ",
 
   "trash_log.none": "Nothing has been moved to the Trash yet",
+  "trash_log.restore_hint": "To put things back: python3 scan.py restore <id> (the id of a whole batch in [ ] or of one item)",
   "trash_log.header": "== Moved to the Trash {n} times · Reclaimed {total} ==",
   "trash_log.header.one": "== Moved to the Trash {n} time · Reclaimed {total} ==",
   "trash_log.items": "{n} items",

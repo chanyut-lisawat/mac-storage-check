@@ -345,6 +345,7 @@
   "plan.and": "และ",
 
   "trash_log.none": "ยังไม่มีประวัติการย้ายไปถังขยะ",
+  "trash_log.restore_hint": "ย้ายกลับด้วย python3 scan.py restore <id> (id ของทั้งกลุ่มใน [ ] หรือของรายการเดียว)",
   "trash_log.header": "== ย้ายไปถังขยะ {n} ครั้ง · คืนพื้นที่ไปแล้ว {total} ==",
   "trash_log.items": "{n} รายการ",
   "trash_log.source.cache": "cache",

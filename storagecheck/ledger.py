@@ -151,14 +151,15 @@ def mode_trash_log():
         return
     print("\n" + tr("trash_log.header", n=len(all_batches), total=gb(reclaimed_total()).strip()))
     print(tr("reclaimed.note"))
+    print(tr("trash_log.restore_hint"))
     for b in all_batches[:CLI_BATCHES]:
         size = sum(i["size"] for i in b["items"])
         when = b["time"].replace("T", " ")
         source = tr(f"trash_log.source.{b['source']}")
-        print(f"\n{when}  {source}  {tr('trash_log.items', n=len(b['items']))}  {gb(size).strip()}")
+        print(f"\n[{b['id']}]  {when}  {source}  {tr('trash_log.items', n=len(b['items']))}  {gb(size).strip()}")
         for i in b["items"]:
             state = tr(f"trash_log.state.{i['state']}")
-            print(f"  {state:18} {gb(i['size'])}  {i['original']}")
+            print(f"  {i['id']}  {state:18} {gb(i['size'])}  {i['original']}")
 
 
 def mode_restore(ids, apply):

@@ -149,6 +149,16 @@ class Cli(TempHomeAndTrash):
         self.assertIn("Reclaimed", text)
         self.assertIn("empty the Trash", text)
 
+    def test_trash_log_shows_the_ids_restore_takes(self):
+        a = self.make("a/report.pdf", 5000)
+        self.trash([a], "cli")
+        batch = ledger.batches()[0]
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            ledger.mode_trash_log()
+        text = out.getvalue()
+        self.assertIn(batch["id"], text)
+        self.assertIn(batch["items"][0]["id"], text)
+
     def test_trash_log_when_empty(self):
         with contextlib.redirect_stdout(io.StringIO()) as out:
             ledger.mode_trash_log()
