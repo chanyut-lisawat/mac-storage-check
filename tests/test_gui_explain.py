@@ -6,7 +6,9 @@
 
 import http.client
 import json
+import plistlib
 import sys
+import tempfile
 import threading
 import unittest
 
@@ -62,6 +64,23 @@ class LargeFileRows(unittest.TestCase):
         self.assertEqual(row["explain"]["app"], "macOS")
         self.assertTrue(row["explain"]["text"]["th"]["what"])
         self.assertTrue(row["explain"]["text"]["en"]["loss"])
+        self.assertFalse(row["explain"]["app_missing"])
+
+    def test_newly_installed_app_shows_up_on_the_next_request(self):
+        apps = tempfile.TemporaryDirectory()
+        self.addCleanup(apps.cleanup)
+        derived = str(H / "Library/Developer/Xcode/DerivedData/App-abc")
+        saved = {"time": "2026-12-18T13:04:36", "folders": [], "cache": [],
+                 "files": [{"size": 1, "path": derived, "category": "review", "locked": False,
+                            "kind": "other", "last_access": None}]}
+        with mock.patch.object(gui.scan, "load_last_scan", return_value=saved), \
+                mock.patch("storagecheck.safety.APP_DIRS", (Path(apps.name),)):
+            self.assertTrue(self.post("/api/last")["files"][0]["explain"]["app_missing"])
+            contents = Path(apps.name) / "Xcode.app" / "Contents"
+            contents.mkdir(parents=True)
+            with open(contents / "Info.plist", "wb") as f:
+                plistlib.dump({"CFBundleIdentifier": "com.apple.dt.Xcode"}, f)
+            self.assertFalse(self.post("/api/last")["files"][0]["explain"]["app_missing"])
 
     def test_unknown_file_has_review_risk_and_no_explanation(self):
         row = self.last_scan()[1]

@@ -8,7 +8,7 @@ from pathlib import PurePath
 
 from .config import BASE, HOME
 from .i18n import DEFAULT_LANG, get_lang, tr
-from .platforms import CACHE, NEVER, trash
+from .platforms import APP_DIRS, CACHE, NEVER, bundle_ids, trash
 
 
 def classify(path):
@@ -73,6 +73,28 @@ def _lookup(path):
     return best[1] if best else None
 
 
+_apps_cache = {}
+
+
+def forget_installed_apps():
+    """ลืมรายชื่อแอปที่จำไว้ เซิร์ฟเวอร์เรียกทุกคำขอ แอปที่เพิ่งติดตั้งหรือลบจึงเห็นในคำขอถัดไป"""
+    _apps_cache.clear()
+
+
+def installed_bundle_ids():
+    """bundle id ของแอปที่ติดตั้งอยู่ อ่านครั้งเดียวจนกว่าจะเรียก forget_installed_apps (หนึ่งคำขอมีหลายร้อยแถว)"""
+    key = tuple(APP_DIRS)
+    if key not in _apps_cache:
+        _apps_cache[key] = bundle_ids(APP_DIRS)
+    return _apps_cache[key]
+
+
+def _app_missing(entry):
+    """สมุดระบุ bundle id ไว้ แต่ไม่มีแอปที่ตรงกันติดตั้งอยู่ (รายการที่ไม่ระบุถือว่าไม่หาย)"""
+    bids = entry.get("bundle_id")
+    return bool(bids) and not set(bids) & installed_bundle_ids()
+
+
 def explain(path, lang=None):
     """คำอธิบายจากสมุดของ path ตามภาษา lang (ค่าเริ่มต้นคือภาษาปัจจุบัน) หรือ None ถ้าไม่รู้จัก"""
     entry = _lookup(path)
@@ -83,7 +105,8 @@ def explain(path, lang=None):
     if not text:
         return None
     return {"id": entry["id"], "app": entry["app"], "what": text["what"], "loss": text["loss"],
-            "risk": "never" if is_never(path) else entry["risk"], "manage_in": entry.get("manage_in")}
+            "risk": "never" if is_never(path) else entry["risk"], "manage_in": entry.get("manage_in"),
+            "app_missing": _app_missing(entry)}
 
 
 def risk(path):

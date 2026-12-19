@@ -1,7 +1,11 @@
-"""ส่วนของ macOS: ถังขยะผ่าน Finder, เปิดใน Finder, ขนาดที่ใช้จริงบนดิสก์ และป้ายประเภท"""
+"""ส่วนของ macOS: ถังขยะผ่าน Finder, เปิดใน Finder, ขนาดที่ใช้จริงบนดิสก์, ป้ายประเภท และแอปที่ติดตั้งอยู่"""
 
 import os
+import plistlib
 import subprocess
+import xml.parsers.expat
+
+from pathlib import Path
 
 from ..i18n import tr
 
@@ -45,3 +49,23 @@ def trash(paths):
 def reveal(path):
     """เปิด Finder ไปที่ไฟล์หรือโฟลเดอร์นั้น"""
     subprocess.run(["open", "-R", path], check=False)
+
+
+# ที่ที่แอปติดตั้งอยู่ ดูชั้นบนสุดและโฟลเดอร์ย่อยหนึ่งชั้น (เช่น Utilities)
+APP_DIRS = (Path("/Applications"), Path.home() / "Applications")
+
+
+def bundle_ids(folders):
+    """bundle id ของแอปใน folders อ่าน Info.plist แบบอ่านอย่างเดียว ไฟล์ที่อ่านไม่ได้ข้ามไป"""
+    ids = set()
+    for folder in folders:
+        for pattern in ("*.app", "*/*.app"):
+            for app in Path(folder).glob(pattern):
+                try:
+                    with open(app / "Contents" / "Info.plist", "rb") as f:
+                        bid = plistlib.load(f).get("CFBundleIdentifier")
+                except (OSError, ValueError, AttributeError, xml.parsers.expat.ExpatError):
+                    continue  # InvalidFileException เป็น ValueError, plist ที่ไม่ใช่ dict ไม่มี .get
+                if isinstance(bid, str):
+                    ids.add(bid)
+    return ids

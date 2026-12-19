@@ -95,6 +95,7 @@ def with_explain(row):
     if e is not None:
         texts = {lang: scan.explain(path, lang) for lang in LANGS}
         e = {"id": e["id"], "app": e["app"], "manage_in": e["manage_in"],
+             "app_missing": e["app_missing"],
              "text": {lang: {"what": t["what"], "loss": t["loss"]} for lang, t in texts.items()}}
     return {**row, "risk": scan.risk(path), "explain": e}
 
@@ -368,6 +369,7 @@ class Handler(BaseHTTPRequestHandler):
             result = {"error": tr("error.forbidden"), "code": "error.forbidden", "vars": {}}
             return self._send(403, json.dumps(result, ensure_ascii=False).encode("utf-8"),
                               "application/json; charset=utf-8")
+        scan.forget_installed_apps()                # ป้าย "ไม่พบแอป" อ่านแอปใหม่ทุกคำขอ
         length = int(self.headers.get("Content-Length", 0))
         try:
             body = json.loads(self.rfile.read(length) or b"{}")

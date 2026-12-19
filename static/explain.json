@@ -45,6 +45,10 @@
         "Library/Application Support/Anki2"
       ],
       "app": "Anki",
+      "bundle_id": [
+        "net.ankiweb.launcher",
+        "net.ankiweb.dtop"
+      ],
       "risk": "personal",
       "manage_in": "Anki",
       "text": {
@@ -64,6 +68,9 @@
         "Library/Developer/Xcode/DerivedData"
       ],
       "app": "Xcode",
+      "bundle_id": [
+        "com.apple.dt.Xcode"
+      ],
       "risk": "rebuildable",
       "manage_in": "Xcode",
       "source": "https://developer.apple.com/forums/thread/812408",
@@ -84,6 +91,9 @@
         "Library/Developer/Xcode/Archives"
       ],
       "app": "Xcode",
+      "bundle_id": [
+        "com.apple.dt.Xcode"
+      ],
       "risk": "personal",
       "manage_in": "Xcode",
       "text": {
@@ -103,6 +113,9 @@
         "Library/Developer/Xcode/iOS DeviceSupport"
       ],
       "app": "Xcode",
+      "bundle_id": [
+        "com.apple.dt.Xcode"
+      ],
       "risk": "review",
       "manage_in": "Xcode",
       "text": {
@@ -122,6 +135,9 @@
         "Library/Developer/CoreSimulator/Devices"
       ],
       "app": "Xcode Simulator",
+      "bundle_id": [
+        "com.apple.dt.Xcode"
+      ],
       "risk": "review",
       "manage_in": "Xcode",
       "text": {
@@ -375,6 +391,9 @@
         "Library/Containers/com.docker.docker"
       ],
       "app": "Docker Desktop",
+      "bundle_id": [
+        "com.docker.docker"
+      ],
       "risk": "never",
       "manage_in": "Docker Desktop",
       "text": {
@@ -470,6 +489,9 @@
         "Library/Application Support/Steam/steamapps"
       ],
       "app": "Steam",
+      "bundle_id": [
+        "com.valvesoftware.steam"
+      ],
       "risk": "review",
       "manage_in": "Steam",
       "text": {
@@ -484,14 +506,16 @@
       }
     },
     {
-      "id": "editor.cached_data",
+      "id": "code.cached_data",
       "match": [
-        "Library/Application Support/Code/CachedData",
-        "Library/Application Support/Cursor/CachedData"
+        "Library/Application Support/Code/CachedData"
       ],
-      "app": "VS Code / Cursor",
+      "app": "VS Code",
+      "bundle_id": [
+        "com.microsoft.VSCode"
+      ],
       "risk": "review",
-      "manage_in": "VS Code / Cursor",
+      "manage_in": "VS Code",
       "text": {
         "th": {
           "what": "ข้อมูล cache ของตัว editor แยกตามเวอร์ชัน รวมถึงของเวอร์ชันเก่าที่อัปเดตไปแล้ว",
@@ -504,14 +528,60 @@
       }
     },
     {
-      "id": "editor.workspace_storage",
+      "id": "cursor.cached_data",
       "match": [
-        "Library/Application Support/Code/User/workspaceStorage",
+        "Library/Application Support/Cursor/CachedData"
+      ],
+      "app": "Cursor",
+      "bundle_id": [
+        "com.todesktop.230313mzl4w4u92"
+      ],
+      "risk": "review",
+      "manage_in": "Cursor",
+      "text": {
+        "th": {
+          "what": "ข้อมูล cache ของตัว editor แยกตามเวอร์ชัน รวมถึงของเวอร์ชันเก่าที่อัปเดตไปแล้ว",
+          "loss": "โดยทั่วไป editor สร้างใหม่ตอนเปิด ควรปิด editor ก่อนลบ"
+        },
+        "en": {
+          "what": "The editor's per-version cached data, including versions you already updated from",
+          "loss": "The editor usually recreates it on launch. Quit the editor before deleting"
+        }
+      }
+    },
+    {
+      "id": "code.workspace_storage",
+      "match": [
+        "Library/Application Support/Code/User/workspaceStorage"
+      ],
+      "app": "VS Code",
+      "bundle_id": [
+        "com.microsoft.VSCode"
+      ],
+      "risk": "review",
+      "manage_in": "VS Code",
+      "text": {
+        "th": {
+          "what": "สถานะของแต่ละ workspace เช่นไฟล์ที่เปิดค้าง ประวัติ และข้อมูลของ extension",
+          "loss": "workspace จะเปิดเหมือนครั้งแรก และข้อมูลที่ extension เก็บไว้อาจหาย"
+        },
+        "en": {
+          "what": "Per-workspace state such as open files, history and extension data",
+          "loss": "Workspaces open as if for the first time, and data stored by extensions may be lost"
+        }
+      }
+    },
+    {
+      "id": "cursor.workspace_storage",
+      "match": [
         "Library/Application Support/Cursor/User/workspaceStorage"
       ],
-      "app": "VS Code / Cursor",
+      "app": "Cursor",
+      "bundle_id": [
+        "com.todesktop.230313mzl4w4u92"
+      ],
       "risk": "review",
-      "manage_in": "VS Code / Cursor",
+      "manage_in": "Cursor",
       "text": {
         "th": {
           "what": "สถานะของแต่ละ workspace เช่นไฟล์ที่เปิดค้าง ประวัติ และข้อมูลของ extension",

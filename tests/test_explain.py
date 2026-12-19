@@ -7,6 +7,7 @@ import contextlib
 import io
 import json
 import os
+import plistlib
 import sys
 import tempfile
 import unittest
@@ -97,6 +98,11 @@ class BookData(unittest.TestCase):
             for m in e["match"]:
                 if safety.is_never(str(H / m)):
                     self.assertEqual(e["risk"], "never", e["id"])
+
+    def test_bundle_ids_are_lists_of_strings(self):
+        for e in self.entries:
+            if "bundle_id" in e:
+                self.assertTrue(e["bundle_id"] and all(isinstance(b, str) and b for b in e["bundle_id"]), e["id"])
 
     def test_lower_than_review_has_a_source(self):
         for e in self.entries:
@@ -197,6 +203,64 @@ class Matching(unittest.TestCase):
         self.use()
         self.assertEqual(safety.risk(str(H / "Library/Caches/com.some.app/x")), "regenerates")
         self.assertEqual(safety.risk(str(H / "Movies/clip.mov")), "review")
+
+
+def fake_app(folder, name, bundle_id):
+    """แอปปลอมที่มีแค่ Info.plist พอให้อ่าน bundle id ได้"""
+    contents = Path(folder) / f"{name}.app" / "Contents"
+    contents.mkdir(parents=True)
+    with open(contents / "Info.plist", "wb") as f:
+        plistlib.dump({"CFBundleIdentifier": bundle_id}, f)
+
+
+class AppMissing(unittest.TestCase):
+    """ป้าย "แอปนี้ถูกลบไปแล้ว": ใช้สมุดและโฟลเดอร์ Applications ชั่วคราว"""
+
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.apps = Path(d.name) / "Applications"
+        self.user_apps = Path(d.name) / "UserApplications"
+        self.apps.mkdir()
+        self.user_apps.mkdir()
+        book = Path(d.name) / "explain.json"
+        book.write_text(json.dumps({"version": 1, "entries": [
+            entry("tool", ["Library/Tool"], bundle_id=["com.example.tool", "com.example.tool.new"]),
+            entry("plain", ["Library/Plain"]),
+        ]}), encoding="utf-8")
+        for patcher in (mock.patch.object(safety, "EXPLAIN_FILE", book),
+                        mock.patch.object(safety, "APP_DIRS", (self.apps, self.user_apps))):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        safety.forget_installed_apps()
+        self.addCleanup(safety.forget_installed_apps)
+
+    def missing(self, rel):
+        return safety.explain(str(H / rel))["app_missing"]
+
+    def test_no_matching_app_installed(self):
+        fake_app(self.apps, "Other", "com.example.other")
+        self.assertTrue(self.missing("Library/Tool/data"))
+
+    def test_app_installed_in_system_folder(self):
+        fake_app(self.apps, "Tool", "com.example.tool")
+        self.assertFalse(self.missing("Library/Tool/data"))
+
+    def test_any_listed_bundle_id_counts_including_user_folder_and_subfolders(self):
+        fake_app(self.user_apps / "Utilities", "Tool", "com.example.tool.new")
+        self.assertFalse(self.missing("Library/Tool/data"))
+
+    def test_entry_without_bundle_id_is_never_missing(self):
+        self.assertFalse(self.missing("Library/Plain/data"))
+
+    def test_broken_info_plist_is_ignored(self):
+        broken = self.apps / "Broken.app" / "Contents"
+        broken.mkdir(parents=True)
+        (broken / "Info.plist").write_bytes(b"not a plist")
+        bad_xml = self.apps / "BadXml.app" / "Contents"
+        bad_xml.mkdir(parents=True)
+        (bad_xml / "Info.plist").write_bytes(b'<?xml version="1.0"?><plist><dict><key>a</key>\x01</dict>')
+        self.assertTrue(self.missing("Library/Tool/data"))
 
 
 if __name__ == "__main__":

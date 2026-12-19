@@ -13,6 +13,8 @@
   "explain.unknown": "Not recognized",
   "explain.loss": "If deleted:",
   "explain.note": "General guidance, not a check of your Mac",
+  "explain.app_missing": "App not found",
+  "explain.app_missing_hint": "This app was not found in the Applications folders. The data may be left over from an uninstall, or the app may live elsewhere, such as an external drive.",
   "explain.manage_in": "Manage in {app}",
   "explain.manage_hint": "Manage this in {app} so the app is not damaged. This tool does not open or control {app} for you.",
   "trash.personal_title": "Confirm deleting personal data",
