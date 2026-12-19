@@ -1,6 +1,6 @@
 /* ตั้งค่าเกณฑ์ขนาดและอายุ รวมถึงรายการโฟลเดอร์ที่ยกเว้น อยู่ในส่วนตัวเลือกเพิ่มเติม */
 
-import { $, esc } from "./dom.js";
+import { $, esc, setHome } from "./dom.js";
 import { api } from "./api.js";
 import { state } from "./state.js";
 import { t, onLangChange } from "./i18n.js";
@@ -23,6 +23,7 @@ export function renderSettings() {
 
 export async function loadSettings() {
   state.settings = await api("/api/settings");
+  setHome(state.settings.home);
   renderSettings();
 }
 

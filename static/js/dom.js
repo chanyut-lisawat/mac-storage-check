@@ -13,7 +13,14 @@ export function fmt(bytes) {
   return Math.max(1, Math.round(bytes / 1e6)) + " MB";
 }
 
+let home = null;     // home จากเซิร์ฟเวอร์ (/api/settings) ใช้แทนรูปแบบ /Users/<ชื่อ> เมื่อรู้แล้ว
+
+export function setHome(h) {
+  home = h ? h.replace(/\/$/, "") : null;
+}
+
 export function shortPath(p) {
+  if (home && (p === home || p.startsWith(home + "/"))) return "~" + p.slice(home.length);
   return p.replace(/^\/Users\/[^/]+/, "~");
 }
 
