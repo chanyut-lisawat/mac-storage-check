@@ -464,5 +464,7 @@
   "plan.cli.skipped": "Skipped",
   "plan.cli.done": "Moved {n} items to the Trash (restore with trash-log and restore) · Free space before {before} → after {after}",
   "plan.cli.done.one": "Moved {n} item to the Trash (restore with trash-log and restore) · Free space before {before} → after {after}",
-  "plan.cli.stale_refused": "The scan is more than {n} days old, so --yes moved nothing. Please scan again in the web page (python3 gui.py) first"
+  "plan.cli.stale_refused": "The scan is more than {n} days old, so --yes moved nothing. Please scan again in the web page (python3 gui.py) first",
+  "cli.brew_python_replaced": "The Python running this program was replaced by the upgrade. Restart the program (Ctrl+C in its window, then run it again), or parts of it will fail",
+  "cli.brew_python_upgraded": "A Homebrew Python was upgraded. If this program runs on it, restart the program"
 }

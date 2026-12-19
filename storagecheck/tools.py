@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 
 from .i18n import tr
 
@@ -174,6 +175,20 @@ def mode_tools(apply):
         print(tr("cli.tool_ollama"))
 
 
+# ไฟล์ของ Python ที่กำลังรันโปรแกรมนี้ ถ้าหายหลัง brew upgrade แปลว่าถูกอัปเดตทับ
+# โปรแกรมที่เปิดค้างอยู่จะพังเมื่อโหลดส่วนที่ยังไม่เคยใช้ (เช่นตัวถอดรหัส utf-16) จึงต้องเปิดใหม่
+RUNNING_PYTHON_FILES = (sys.executable, os.__file__)
+
+
+def _restart_warning(outdated_names):
+    """คำเตือนหลังอัปเดต: ไฟล์ของ Python ที่รันอยู่หายไป (ต้องเปิดใหม่) หรือมี Python ของ Homebrew ถูกอัปเดต (ควรเปิดใหม่)"""
+    if not all(os.path.exists(p) for p in RUNNING_PYTHON_FILES):
+        return tr("cli.brew_python_replaced")
+    if any(n.startswith("python") for n in outdated_names):
+        return tr("cli.brew_python_upgraded")
+    return ""
+
+
 def brew_upgrade(apply):
     """คืนข้อความผลและจำนวนแพ็กเกจที่ล้าสมัย ถ้า apply=True จะรัน brew upgrade (ไม่ลบไฟล์ผู้ใช้)"""
     exe = find_binary("brew")
@@ -186,10 +201,12 @@ def brew_upgrade(apply):
         return tr("cli.brew_up_to_date"), 0
     if not apply:
         return f"{out[:3000]}\n{tr('cli.tool_will_run', cmd=f'{exe} upgrade')}", count
+    names = [line.split()[0] for line in out.splitlines() if line.strip()]
     code, out = run_cmd([exe, "upgrade"], timeout=BREW_UPGRADE_TIMEOUT)
     text = out[-1500:] if out else tr("cli.tool_no_output")
     status = tr("cli.brew_updated") if code == 0 else tr("cli.brew_failed", code=code)
-    return f"{text}\n{status}", count
+    warning = _restart_warning(names)
+    return (f"⚠ {warning}\n\n" if warning else "") + f"{text}\n{status}", count
 
 
 def mode_brew_upgrade(apply):
