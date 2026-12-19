@@ -11,3 +11,4 @@ __pycache__/
 
 # บันทึกไอเดียส่วนตัว
 IDEAS.md
+.claude/
