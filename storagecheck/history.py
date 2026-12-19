@@ -39,7 +39,8 @@ def remember_duplicates(key, items):
     data = load_last_scan()
     if not data:
         return
-    data[key] = [{"path": x["path"], "size": x["size"], "keep": x["keep"], "group": x["group"]} for x in items]
+    keys = ("path", "size", "keep", "group", "reclaim", "shared")     # reclaim/shared: clone ของ APFS (clones.annotate)
+    data[key] = [{k: x[k] for k in keys if k in x} for x in items]
     save_last_scan(data)
 
 

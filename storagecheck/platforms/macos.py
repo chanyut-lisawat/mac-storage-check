@@ -3,6 +3,7 @@
 import ctypes
 import os
 import plistlib
+import struct
 import subprocess
 import xml.parsers.expat
 
@@ -115,3 +116,44 @@ def rename_excl(src, dst):
         err = ctypes.get_errno()
         raise OSError(err, os.strerror(err), dst)
 
+
+
+# ค่าจาก <sys/attr.h> สำหรับอ่านข้อมูล clone ของ APFS ด้วย getattrlist
+ATTR_BIT_MAP_COUNT = 5
+ATTR_CMN_RETURNED_ATTRS = 0x80000000
+FSOPT_NOFOLLOW = 0x00000001
+FSOPT_ATTR_CMN_EXTENDED = 0x00000020        # ให้ช่อง forkattr หมายถึงค่าเสริม ATTR_CMNEXT_*
+ATTR_CMNEXT_PRIVATESIZE = 0x00000008        # off_t: ไบต์ที่ไฟล์นี้ใช้คนเดียว
+ATTR_CMNEXT_CLONEID = 0x00000100            # u_int64_t: id ของกลุ่ม clone
+ATTR_CMNEXT_EXT_FLAGS = 0x00000200          # u_int64_t: EF_*
+ATTR_CMNEXT_CLONE_REFCNT = 0x00001000       # u_int32_t: จำนวนไฟล์ในกลุ่ม clone
+EF_MAY_SHARE_BLOCKS = 0x00000001
+EF_SHARES_ALL_BLOCKS = 0x00000040
+_CLONE_ATTRS = ATTR_CMNEXT_PRIVATESIZE | ATTR_CMNEXT_CLONEID | ATTR_CMNEXT_EXT_FLAGS | ATTR_CMNEXT_CLONE_REFCNT
+
+
+class _AttrList(ctypes.Structure):
+    _fields_ = [("bitmapcount", ctypes.c_ushort), ("reserved", ctypes.c_uint16),
+                ("commonattr", ctypes.c_uint32), ("volattr", ctypes.c_uint32),
+                ("dirattr", ctypes.c_uint32), ("fileattr", ctypes.c_uint32),
+                ("forkattr", ctypes.c_uint32)]
+
+
+def clone_info(path):
+    """ข้อมูลการใช้ block ร่วมกันของไฟล์บน APFS (ไม่ตาม symlink)
+
+    คืน {private, clone_id, may_share, shares_all, refcnt} หรือ None ถ้าระบบไฟล์ไม่รองรับหรืออ่านไม่ได้
+    private คือไบต์ที่ได้คืนถ้าลบไฟล์นี้ไฟล์เดียว clone ที่ยังไม่ถูกแก้มี private = 0
+    """
+    al = _AttrList(ATTR_BIT_MAP_COUNT, 0, ATTR_CMN_RETURNED_ATTRS, 0, 0, 0, _CLONE_ATTRS)
+    buf = ctypes.create_string_buffer(128)
+    if _libc.getattrlist(os.fsencode(path), ctypes.byref(al), buf, len(buf),
+                         FSOPT_NOFOLLOW | FSOPT_ATTR_CMN_EXTENDED) != 0:
+        return None
+    # ผลลัพธ์: ความยาว (u32), attribute_set_t ที่ได้จริง (5 x u32) แล้วค่าตามลำดับบิตจากน้อยไปมาก
+    got = struct.unpack_from("<5I", buf.raw, 4)[4]
+    if got & _CLONE_ATTRS != _CLONE_ATTRS:
+        return None
+    private, clone_id, flags, refcnt = struct.unpack_from("<qQQI", buf.raw, 24)
+    return {"private": private, "clone_id": clone_id, "may_share": bool(flags & EF_MAY_SHARE_BLOCKS),
+            "shares_all": bool(flags & EF_SHARES_ALL_BLOCKS), "refcnt": refcnt}

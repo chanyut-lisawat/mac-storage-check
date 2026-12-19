@@ -1,22 +1,23 @@
 /* การ์ดสรุปผลและแถบโฟลเดอร์ */
 
-import { $, fmt, esc } from "./dom.js";
+import { $, fmt, esc, freed } from "./dom.js";
 import { state } from "./state.js";
 import { t, locale, onLangChange } from "./i18n.js";
 import { riskBadge } from "./labels.js";
 
+/* พื้นที่ที่คืนได้: clone ของ APFS นับเฉพาะส่วนที่คืนได้จริง (คิดทีละไฟล์ จึงอาจน้อยกว่าจริงถ้าลบ clone ทุกตัว) */
 function totals() {
-  const cache = state.cache.reduce((a, x) => a + x.size, 0);
-  const big = state.files.filter(x => x.category === "review").reduce((a, x) => a + x.size, 0);
+  const cache = state.cache.reduce((a, x) => a + freed(x), 0);
+  const big = state.files.filter(x => x.category === "review").reduce((a, x) => a + freed(x), 0);
   return { cache, big };
 }
 
-/* พื้นที่ที่คืนได้จากรายการซ้ำ = ทุกฉบับที่ไม่ใช่ฉบับที่เก็บไว้ */
+/* พื้นที่ที่คืนได้จากรายการซ้ำ = ทุกฉบับที่ไม่ใช่ฉบับที่เก็บไว้ (clone ของ APFS นับเฉพาะที่คืนได้จริง) */
 function reclaimText(items) {
   if (!items) return "–";
   const removable = items.filter(x => !x.keep);
   if (!removable.length) return t("card.reclaim_none");
-  return fmt(removable.reduce((a, x) => a + x.size, 0));
+  return fmt(removable.reduce((a, x) => a + freed(x), 0));
 }
 
 export function renderCards() {

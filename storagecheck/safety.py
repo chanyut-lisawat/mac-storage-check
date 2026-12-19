@@ -9,6 +9,7 @@ from pathlib import PurePath
 from .config import BASE, HOME
 from .i18n import DEFAULT_LANG, get_lang, tr
 from . import ledger
+from .clones import files_under, reclaim_split
 from .platforms import APP_DIRS, CACHE, NEVER, TRASH_DIRS, bundle_ids, disk_bytes, rename_excl, trash
 from .walk import dir_size
 
@@ -206,12 +207,14 @@ def move_to_trash(paths, source="unknown"):
             print(tr("safety.refused", path=p))
             return False
     measured = [_measure(p) for p in paths]
+    reclaims = [reclaim_split([files_under(p)])[0] for p in paths]     # clone ของ APFS คืนได้น้อยกว่าขนาด
     moved = trash(paths)
     if moved is None:
         return False
     try:
-        ledger.record(source, [{"original": p, "trashed": t, "size": size, "kind": kind, "ino": _inode(t)}
-                               for p, t, (kind, size) in zip(paths, moved, measured)])
+        ledger.record(source, [{"original": p, "trashed": t, "size": size, "kind": kind, "ino": _inode(t),
+                                **({"reclaim": got} if got < size else {})}
+                               for p, t, (kind, size), got in zip(paths, moved, measured, reclaims)])
     except Exception as e:      # ประวัติเป็นของเสริม ห้ามทำให้การลบที่สำเร็จแล้วกลายเป็นล้มเหลว
         print(tr("trash_log.write_failed", error=e))
     return True

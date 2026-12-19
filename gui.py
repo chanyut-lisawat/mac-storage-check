@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import scan
-from storagecheck import health, ledger, plan
+from storagecheck import clones, health, ledger, plan
 from storagecheck.i18n import LANGS, set_lang, tr
 from storagecheck.platforms import disk_bytes, is_link_path, reveal
 
@@ -123,7 +123,8 @@ def api_scan(_body):
         files, buckets = scan.scan(atimes, rows)
     data = {
         "time": datetime.now().isoformat(timespec="seconds"),
-        "files": [item(s, p, atimes.get(p)) for s, p in sorted(files, reverse=True) if not scan.is_never(p)],
+        # clone ของ APFS ได้ reclaim (ที่คืนได้จริง) และ shared
+        "files": clones.annotate([item(s, p, atimes.get(p)) for s, p in sorted(files, reverse=True) if not scan.is_never(p)]),
         "folders": [{"size": s, "name": k, "path": str(scan.HOME / k)}
                     for k, s in sorted(buckets.items(), key=lambda x: -x[1])[:100]],
         "cache": [item(s, str(p)) for s, p in scan.cache_candidates()],
@@ -321,6 +322,18 @@ def api_reveal(body):
     return {"ok": True, "output": ""}
 
 
+def annotate_outside_lock(items):
+    """เติมข้อมูล clone ของ APFS นอก LOCK (เดินไฟล์ทุกไฟล์ในโฟลเดอร์ได้นาน API อื่นไม่ต้องรอ)
+
+    คืน (แถวที่เติมแล้ว, แถวที่ควรบันทึก) แถวที่ควรบันทึกไม่รวมที่หายไประหว่างคำนวณ
+    เพราะอาจถูกย้ายไปถังขยะและตัดออกจากผลสแกนแล้ว บันทึกกลับเข้าไปจะทำให้มันโผล่มาอีก
+    """
+    existed = {x["path"] for x in items if os.path.lexists(x["path"])}
+    items = clones.annotate(items)
+    gone = {p for p in existed if not os.path.lexists(p)}
+    return items, [x for x in items if x["path"] not in gone]
+
+
 def api_duplicates(_body):
     """คืนรายการไฟล์ซ้ำแบบแบน ทุกแถวมี group และ keep (true = ฉบับที่เก็บไว้ ย้ายไม่ได้)"""
     atimes = {}
@@ -330,7 +343,9 @@ def api_duplicates(_body):
         for gi, (size, paths) in enumerate(groups):
             keep = scan.keeper(paths)
             items += [{**item(size, p, atimes.get(p)), "keep": p == keep, "group": gi} for p in paths]
-        scan.remember_duplicates("duplicates", items)     # แผนคืนพื้นที่ใช้ผลนี้ได้ (ใน LOCK ไม่ให้ชนกับการตัดรายการหลังลบ)
+    items, keep_rows = annotate_outside_lock(items)
+    with LOCK:
+        scan.remember_duplicates("duplicates", keep_rows)     # แผนคืนพื้นที่ใช้ผลนี้ได้
     return {"items": [with_explain(x) for x in items]}
 
 
@@ -341,7 +356,9 @@ def api_folder_duplicates(_body):
         items = []
         for gi, (size, paths, keep) in enumerate(groups):
             items += [{**item(size, p), "kind": "folder", "keep": p == keep, "group": gi} for p in paths]
-        scan.remember_duplicates("folder_duplicates", items)
+    items, keep_rows = annotate_outside_lock(items)
+    with LOCK:
+        scan.remember_duplicates("folder_duplicates", keep_rows)
     return {"items": [with_explain(x) for x in items]}
 
 

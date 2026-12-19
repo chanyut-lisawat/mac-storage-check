@@ -3,6 +3,7 @@
 import os
 import sys
 
+from .clones import files_under, split
 from .config import HOME, SKIP_DIRS, TOP_N, dup_min_size, excluded_dirs
 from .hashing import HashCache, _group_by_hash, hash_paths
 from .i18n import tr
@@ -191,10 +192,13 @@ def _report_and_apply(groups, keys, apply):
         print(tr(keys["none"], min=dup_min_size() // 1024**2))
         return
 
-    reclaim = sum(size * (len(paths) - 1) for size, paths, _ in groups)
-    print("\n" + tr(keys["header"], n=len(groups), reclaim=gb(reclaim).strip()))
-    for size, paths, keep in groups[:TOP_N]:
-        print("\n" + tr("cli.dups_group", size=gb(size), count=len(paths), reclaim=gb(size * (len(paths) - 1)).strip()))
+    # ยอดที่คืนได้จริงของแต่ละกลุ่ม: สำเนาที่เป็น clone ของ APFS ใช้พื้นที่ร่วมกัน ลบแล้วได้คืนน้อยกว่าขนาดไฟล์
+    sums = [[sum(x) for x in split([files_under(p) for p in paths if p != keep])] for _, paths, keep in groups]
+    print("\n" + tr(keys["header"], n=len(groups), reclaim=gb(sum(got for got, _ in sums)).strip()))
+    for (size, paths, keep), (got, full) in zip(groups[:TOP_N], sums):
+        print("\n" + tr("cli.dups_group", size=gb(size), count=len(paths), reclaim=gb(got).strip()))
+        if got < full:
+            print(tr("cli.dups_shared", reclaim=gb(got).strip()))
         for p in paths:
             print(f"  {p}" + (f"  {tr('cli.dups_keep')}" if p == keep else ""))
     if len(groups) > TOP_N:

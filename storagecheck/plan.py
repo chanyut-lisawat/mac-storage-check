@@ -27,6 +27,7 @@ def _spare_copies(rows):
 def candidates(data):
     """รายการที่คืนพื้นที่ได้จากผลสแกนล่าสุด: ไฟล์ซ้ำ โฟลเดอร์ซ้ำ (ถ้าค้นหาไว้) cache และไฟล์ใหญ่
 
+    size คือพื้นที่ที่คืนได้จริง (reclaim ถ้ามี เช่น clone ของ APFS) ไม่ใช่ขนาดไฟล์
     เฉพาะที่อยู่ใน home และไม่ห้ามลบ path เดียวกันนับครั้งเดียว (ไฟล์ซ้ำมาก่อน เพราะบอกได้ว่ามีอีกสำเนา)
     โฟลเดอร์ที่มีข้อมูลส่วนตัวอยู่ข้างในนับเป็น personal แผนจึงไม่เลือกให้
     """
@@ -42,9 +43,11 @@ def candidates(data):
                 continue
             seen.add(path)
             level = "personal" if holds_personal(path) else risk(path)
-            c = {"path": path, "size": row["size"], "source": source, "risk": level}
+            c = {"path": path, "size": row.get("reclaim", row["size"]), "source": source, "risk": level}
             if "keeps" in row:
                 c["keeps"] = row["keeps"]
+            if row.get("shared"):       # clone ของ APFS: size คือที่คืนได้จริง file_size คือขนาดไฟล์
+                c["shared"], c["file_size"] = True, row["size"]
             out.append(c)
     return out
 

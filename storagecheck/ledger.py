@@ -68,6 +68,11 @@ def _save(data):
     os.replace(tmp, LOG_FILE)
 
 
+def _freed(item):
+    """พื้นที่ที่การย้ายรายการนี้คืนให้: reclaim เมื่อเป็น clone ของ APFS (ใช้ block ร่วมกับไฟล์อื่น) ไม่งั้นขนาดของมัน"""
+    return item.get("reclaim", item["size"])
+
+
 def record(source, items):
     """บันทึกหนึ่งกลุ่ม items คือ [{original, trashed, size, kind}] ตามลำดับที่ย้าย"""
     batch_id = datetime.now().strftime("%Y%m%d%H%M%S") + "-" + secrets.token_hex(2)
@@ -77,7 +82,7 @@ def record(source, items):
     with _lock:
         data = _load()
         data["batches"] = (data["batches"] + [batch])[-MAX_BATCHES:]
-        data["reclaimed_total"] = data.get("reclaimed_total", 0) + sum(x["size"] for x in items)
+        data["reclaimed_total"] = data.get("reclaimed_total", 0) + sum(_freed(x) for x in items)
         _save(data)
 
 
@@ -106,7 +111,7 @@ def mark_restored(item_ids):
             for i in b["items"]:
                 if i["id"] in done and i["status"] != "restored":
                     i["status"] = "restored"
-                    back += i["size"]
+                    back += _freed(i)
         data["reclaimed_total"] = max(0, data.get("reclaimed_total", 0) - back)
         _save(data)
 

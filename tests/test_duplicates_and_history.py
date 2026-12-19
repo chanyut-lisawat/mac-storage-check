@@ -184,6 +184,15 @@ class PruneLastScan(unittest.TestCase):
         data = history.load_last_scan()
         self.assertEqual(data["duplicates"], [{"path": "/h/a", "size": 1, "keep": True, "group": 0}])
 
+    def test_real_reclaim_of_apfs_clones_is_kept_for_the_plan(self):
+        history.save_last_scan({"time": "2026-01-01T00:00:00", "files": [], "cache": []})
+        rows = [{"path": "/h/a", "size": 9, "keep": True, "group": 0},
+                {"path": "/h/b", "size": 9, "keep": False, "group": 0, "reclaim": 0, "shared": True}]
+        history.remember_duplicates("duplicates", rows)
+        self.assertEqual(history.load_last_scan()["duplicates"],
+                         [{"path": "/h/a", "size": 9, "keep": True, "group": 0},
+                          {"path": "/h/b", "size": 9, "keep": False, "group": 0, "reclaim": 0, "shared": True}])
+
     def test_duplicate_results_without_a_saved_scan_are_not_saved(self):
         history.remember_duplicates("folder_duplicates", [{"path": "/h/a", "size": 1, "keep": True, "group": 0}])
         self.assertFalse(self.file.exists())

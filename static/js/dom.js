@@ -11,9 +11,13 @@ export const GB = 1024 ** 3;   // ฐาน 1024 เหมือน CLI (util.gb
 const MB = 1024 ** 2;
 
 export function fmt(bytes) {
+  if (!bytes) return "0 MB";
   if (bytes >= GB) return (bytes / GB).toFixed(1) + " GB";
   return Math.max(1, Math.round(bytes / MB)) + " MB";
 }
+
+/* พื้นที่ที่ได้คืนถ้าลบแถวนี้: reclaim เมื่อเซิร์ฟเวอร์บอกว่าใช้ block ร่วมกับไฟล์อื่น (clone ของ APFS) */
+export const freed = (x) => x.reclaim ?? x.size;
 
 let home = null;     // home จากเซิร์ฟเวอร์ (/api/settings) ใช้แทนรูปแบบ /Users/<ชื่อ> เมื่อรู้แล้ว
 

@@ -1,11 +1,11 @@
 /* หน้าต่างรายการ: เปิด/ปิด ค้นหา กรองตามประเภทและอายุ เลือก และปุ่มเปิดใน Finder */
 
-import { $, esc, fmt, shortPath } from "./dom.js";
+import { $, esc, fmt, freed, shortPath } from "./dom.js";
 import { revealInFinder } from "./api.js";
 import { confirmBox } from "./dialog.js";
 import { state } from "./state.js";
 import { exportCsv } from "./export.js";
-import { kindLabel, riskLabel, explainText, missingBadge } from "./labels.js";
+import { kindLabel, riskLabel, explainText, missingBadge, sharedBadge } from "./labels.js";
 import { t, onLangChange } from "./i18n.js";
 
 const selected = new Set();                // การเลือกคงอยู่แม้เปลี่ยนตัวกรอง
@@ -98,7 +98,7 @@ function explainHtml(x) {
   if (!x.risk) return "";
   const e = x.explain;
   const head = `<span class="risk risk-${esc(x.risk)}">${esc(riskLabel(x.risk))}</span>` +
-    `<span class="app">${esc(e ? e.app : t("explain.unknown"))}</span>` + missingBadge(x);
+    `<span class="app">${esc(e ? e.app : t("explain.unknown"))}</span>` + missingBadge(x) + sharedBadge(x);
   if (!e) return `<span class="explain">${head}</span>`;
   const txt = explainText(x);
   return `<details class="explain"><summary>${head}</summary>
@@ -150,7 +150,7 @@ export function renderList() {
 
 export function updateSheetSum() {
   const picked = selectedPaths();
-  const size = state.sheet.items().filter(x => picked.includes(x.path)).reduce((a, x) => a + x.size, 0);
+  const size = state.sheet.items().filter(x => picked.includes(x.path)).reduce((a, x) => a + freed(x), 0);
   $("sheet-sum").textContent = picked.length
     ? t("sheet.selected", { n: picked.length, size: fmt(size) })
     : t("sheet.count", { n: state.sheet.items().length });

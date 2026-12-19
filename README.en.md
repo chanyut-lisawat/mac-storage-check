@@ -88,6 +88,7 @@ Every row has a **Show in Finder** button so you can look at the real thing befo
 - **Never delete means never.** ⛔ items and anything outside your home folder are refused at the step that moves files, whether the request comes from the web page or from Terminal, including shortcuts that point outside your home folder.
 - **Personal data needs one more confirmation**, and the reclaim plan never picks it.
 - **Duplicates never lose every copy.** Each group keeps at least one, and the plan checks again before moving that the kept copy is still there.
+- **Counts real space.** Files copied in Finder on APFS can be clones that share disk space, so deleting one frees almost nothing. Such items get a **Shares space with other files** badge, and totals and the plan count only what really comes back (an estimate).
 - **Restore never overwrites.** If something else already sits in the original place, that item is skipped.
 - **Commands that can't be undone need their own confirmation**, and Docker volumes are never touched.
 - **Other websites can't control it.** The server only answers requests from this Mac and from its own page.
@@ -168,12 +169,13 @@ gui.py                  Web server and API (checks Host, Origin and Content-Type
 storagecheck/
   config.py             Paths, constants and settings.json
   i18n.py               Two-language messages, read from static/locales
-  platforms/macos.py    Trash through NSFileManager, restore, Finder, the never-delete list and installed apps
+  platforms/macos.py    Trash through NSFileManager, restore, APFS clone info, Finder, the never-delete list and installed apps
   safety.py             Risk labels, the explanation book, moving to the Trash and restoring
   ledger.py             The Trash history and the reclaimed total
   plan.py               Building the reclaim plan and vetting items before moving them
   plan_cli.py           The CLI plan command
   walk.py               Walking the home folder and finding large files
+  clones.py             Space really freed when files are APFS clones
   hashing.py            File hashes, with a cache and parallel hashing
   duplicates.py         Duplicate files and folders
   history.py            Latest scan, snapshots, reports and comparisons
