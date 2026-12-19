@@ -386,8 +386,8 @@
   "trash_log.loading": "Reading the history…",
   "trash_log.total": "Reclaimed so far: {total}",
   "trash_log.note": "Click \"Restore\" to put an item back where it was; restored items come off the reclaimed total",
-  "cli.ids_only_restore": "ids can only be given to the restore mode",
-  "cli.help_ids": "For the restore mode: batch or item ids from trash-log",
+  "cli.extra_values": "Extra values are only for the restore (ids) and plan (size) modes",
+  "cli.help_ids": "restore mode: batch or item ids from trash-log · plan mode: the space you need, e.g. 20GB or 500MB (1 GB = 1024³ bytes, as the CLI shows)",
   "restore.none": "No items match those ids. See the ids with trash-log",
   "restore.header": "== Will restore {n} items to where they were ==",
   "restore.header.one": "== Will restore {n} item to where it was ==",
@@ -454,5 +454,15 @@
   "plan.tools.result_title": "Cache command results",
   "plan.tools.ok": "done",
   "plan.tools.failed": "failed",
-  "plan.tools.failed_title": "Could not run the commands"
+  "plan.tools.failed_title": "Could not run the commands",
+  "plan.cli.need_size": "The plan mode needs one size, e.g. plan 20GB",
+  "plan.cli.bad_size": "\"{text}\" is not a valid size. Use a number above 0 followed by GB or MB, e.g. 20GB. Nothing was done",
+  "plan.cli.header": "== Reclaim plan for {target} ==",
+  "plan.cli.tools_note": "Developer tool cache commands (cannot be undone) are not part of this mode; use scan.py tools",
+  "plan.cli.dry_run": "[dry-run] Nothing was moved. Add --yes to move the ✓ items to the Trash as one batch",
+  "plan.cli.nothing": "The plan picked nothing, so nothing was moved",
+  "plan.cli.skipped": "Skipped",
+  "plan.cli.done": "Moved {n} items to the Trash (restore with trash-log and restore) · Free space before {before} → after {after}",
+  "plan.cli.done.one": "Moved {n} item to the Trash (restore with trash-log and restore) · Free space before {before} → after {after}",
+  "plan.cli.stale_refused": "The scan is more than {n} days old, so --yes moved nothing. Please scan again in the web page (python3 gui.py) first"
 }

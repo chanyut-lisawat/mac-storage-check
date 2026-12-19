@@ -11,6 +11,7 @@ from .health import mode_health
 from .history import mode_diff, mode_report
 from .i18n import LANGS, set_lang, tr
 from .ledger import mode_restore, mode_trash_log
+from .plan_cli import mode_plan
 from .safety import describe
 from .tools import mode_brew_upgrade, mode_tools
 from .util import gb
@@ -46,15 +47,17 @@ def main():
         nargs="?",
         default="scan",
         choices=["scan", "report", "diff", "tools", "brew-upgrade", "clean-cache", "interactive", "duplicates",
-                 "folder-duplicates", "health", "trash-log", "restore"],
+                 "folder-duplicates", "health", "trash-log", "restore", "plan"],
     )
     ap.add_argument("ids", nargs="*", help=tr("cli.help_ids"))
     ap.add_argument("--yes", action="store_true", help=tr("cli.help_yes"))
     ap.add_argument("--updates", action="store_true", help=tr("cli.help_updates"))
     ap.add_argument("--lang", choices=LANGS, help=tr("cli.help_lang"))
-    args = ap.parse_args()
-    if args.ids and args.mode != "restore":
-        ap.error(tr("cli.ids_only_restore"))
+    args = ap.parse_intermixed_args()      # ให้ --yes อยู่ก่อนหรือหลังค่า (plan --yes 5GB) ได้ทุกเวอร์ชัน
+    if args.ids and args.mode not in ("restore", "plan"):
+        ap.error(tr("cli.extra_values"))
+    if args.mode == "plan" and len(args.ids) != 1:
+        ap.error(tr("plan.cli.need_size"))
 
     if args.mode == "scan":
         mode_scan()
@@ -80,3 +83,5 @@ def main():
         mode_trash_log()
     elif args.mode == "restore":
         mode_restore(args.ids, args.yes)
+    elif args.mode == "plan" and not mode_plan(args.ids[0], args.yes):
+        sys.exit(1)

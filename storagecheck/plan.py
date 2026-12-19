@@ -1,4 +1,7 @@
-"""แผนคืนพื้นที่: รวบรวมรายการจากผลสแกนล่าสุด แล้วเลือกจากเสี่ยงน้อยไปมากจนครบเป้า (ยังไม่ลบอะไร)"""
+"""แผนคืนพื้นที่: รวบรวมรายการจากผลสแกนล่าสุด แล้วเลือกจากเสี่ยงน้อยไปมากจนครบเป้า
+
+โมดูลนี้ไม่ย้ายอะไร: ผู้ที่ย้ายจริงคือ /api/plan_apply และ CLI plan (plan_cli.py) ซึ่งใช้ vet ตรวจซ้ำก่อน
+"""
 
 import os
 
@@ -153,3 +156,4 @@ def is_stale(scan_time, now):
         return now - datetime.fromisoformat(scan_time) > timedelta(days=STALE_DAYS)
     except (TypeError, ValueError):
         return False
+

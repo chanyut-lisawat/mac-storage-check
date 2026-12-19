@@ -364,8 +364,8 @@
   "trash_log.loading": "กำลังอ่านประวัติ…",
   "trash_log.total": "คืนพื้นที่ไปแล้วรวม {total}",
   "trash_log.note": "กด \"ย้ายกลับ\" เพื่อกู้คืนไปที่เดิม ยอดคืนพื้นที่จะหักส่วนที่ย้ายกลับออก",
-  "cli.ids_only_restore": "id ใช้ได้กับโหมด restore เท่านั้น",
-  "cli.help_ids": "สำหรับโหมด restore: id ของกลุ่มหรือรายการจาก trash-log",
+  "cli.extra_values": "ค่าเพิ่มเติมใช้ได้กับโหมด restore (id) และ plan (ขนาด) เท่านั้น",
+  "cli.help_ids": "โหมด restore: id ของกลุ่มหรือรายการจาก trash-log · โหมด plan: ขนาดที่ต้องการ เช่น 20GB หรือ 500MB (1 GB = 1024³ ไบต์ เหมือนที่ CLI แสดง)",
   "restore.none": "ไม่พบรายการตาม id ที่ให้มา ดู id ได้จาก trash-log",
   "restore.header": "== จะย้ายกลับ {n} รายการไปที่เดิม ==",
   "restore.dry_run": "[dry-run] ยังไม่ได้ย้ายอะไร ใส่ --yes เพื่อย้ายกลับจริง",
@@ -421,5 +421,14 @@
   "plan.tools.result_title": "ผลของคำสั่งล้าง cache",
   "plan.tools.ok": "สำเร็จ",
   "plan.tools.failed": "ไม่สำเร็จ",
-  "plan.tools.failed_title": "รันคำสั่งไม่สำเร็จ"
+  "plan.tools.failed_title": "รันคำสั่งไม่สำเร็จ",
+  "plan.cli.need_size": "โหมด plan ต้องระบุขนาดหนึ่งค่า เช่น plan 20GB",
+  "plan.cli.bad_size": "ขนาด \"{text}\" ไม่ถูกต้อง ใช้ตัวเลขที่มากกว่า 0 ตามด้วย GB หรือ MB เช่น 20GB ยังไม่ได้ทำอะไร",
+  "plan.cli.header": "== แผนคืนพื้นที่ {target} ==",
+  "plan.cli.tools_note": "คำสั่งล้าง cache ของเครื่องมือนักพัฒนา (ย้อนกลับไม่ได้) ไม่อยู่ในโหมดนี้ ใช้ scan.py tools",
+  "plan.cli.dry_run": "[dry-run] ยังไม่ได้ย้ายอะไร ใส่ --yes เพื่อย้ายรายการที่มี ✓ ไปถังขยะเป็นกลุ่มเดียว",
+  "plan.cli.nothing": "แผนไม่ได้เลือกรายการใด จึงไม่ได้ย้ายอะไร",
+  "plan.cli.skipped": "ข้าม",
+  "plan.cli.done": "ย้ายไปถังขยะแล้ว {n} รายการ (ย้ายกลับได้ด้วย trash-log และ restore) · พื้นที่ว่างก่อน {before} → หลัง {after}",
+  "plan.cli.stale_refused": "ผลสแกนเก่ากว่า {n} วัน จึงไม่ย้ายอะไรด้วย --yes ให้สแกนใหม่ในหน้าเว็บ (python3 gui.py) ก่อน"
 }
