@@ -6,6 +6,7 @@ import subprocess
 import xml.parsers.expat
 
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 from ..i18n import tr
 
@@ -31,19 +32,45 @@ def is_link_path(path):
     return os.path.islink(path)
 
 
+# ย้ายไปถังขยะด้วย NSFileManager ผ่าน AppleScriptObjC (ผลการทดลองใน issue #1)
+# ต่างจากการสั่ง Finder: ย้าย symlink ได้ (Finder ค้างจน timeout) และคืนตำแหน่งในถังขยะของทุกรายการ
+# isDirectory:false กันไม่ให้ NSURL ตาม symlink ที่ชี้ไปโฟลเดอร์ (เติม / แล้วอาจย้ายปลายทางแทนตัวลิงก์)
+# พิมพ์ file URL หนึ่งบรรทัดต่อรายการ (URL ไม่มีขึ้นบรรทัดใหม่ ชื่อแปลก ๆ จึงไม่ทำให้ผลเพี้ยน) หยุดที่รายการแรกที่ล้มเหลว
+TRASH_SCRIPT = """use framework "Foundation"
+on run argv
+	set fm to current application's NSFileManager's defaultManager()
+	set out to ""
+	repeat with p in argv
+		set u to current application's NSURL's fileURLWithPath:(p as text) isDirectory:false
+		set {ok, res, err} to fm's trashItemAtURL:u resultingItemURL:(reference) |error|:(reference)
+		if not ok then return out & "ERR " & (err's localizedDescription() as text)
+		set out to out & (res's absoluteString() as text) & linefeed
+	end repeat
+	return out
+end run
+"""
+
+
+def _trash_paths(output, count):
+    """ตำแหน่งในถังขยะจากผลของ TRASH_SCRIPT หรือ None ถ้ามีรายการล้มเหลวหรือจำนวนไม่ตรง"""
+    lines = [line for line in output.split("\n") if line]
+    if len(lines) != count or not all(line.startswith("file://") for line in lines):
+        return None
+    return [unquote(urlparse(line).path).rstrip("/") for line in lines]
+
+
 def trash(paths):
-    """ย้ายไปถังขยะผ่าน Finder เพื่อกู้คืนได้ (ตรวจพาธก่อนเรียกที่ safety.py)"""
+    """ย้ายไปถังขยะเพื่อกู้คืนได้ (ตรวจพาธก่อนเรียกที่ safety.py)
 
-    def esc(s):
-        return s.replace("\\", "\\\\").replace('"', '\\"')
-
-    items = ", ".join(f'POSIX file "{esc(p)}"' for p in paths)
-    script = f'tell application "Finder" to delete {{{items}}}'
-    r = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
-    if r.returncode:
-        print(tr("trash.failed", error=r.stderr.strip()))
-        return False
-    return True
+    คืนตำแหน่งในถังขยะของแต่ละรายการตามลำดับ หรือ None เมื่อล้มเหลว
+    (รายการก่อนหน้าที่ย้ายสำเร็จแล้วยังอยู่ในถังขยะ กู้คืนได้ตามปกติ)
+    """
+    r = subprocess.run(["osascript", "-", *paths], input=TRASH_SCRIPT, capture_output=True, text=True)
+    moved = _trash_paths(r.stdout, len(paths)) if r.returncode == 0 else None
+    if moved is None:
+        lines = r.stdout.strip().splitlines()
+        print(tr("trash.failed", error=r.stderr.strip() or (lines[-1] if lines else "")))
+    return moved
 
 
 def reveal(path):

@@ -180,4 +180,4 @@ def move_to_trash(paths):
         if not in_home(p) or is_never(p) or not os.path.lexists(p):
             print(tr("safety.refused", path=p))
             return False
-    return trash(paths)
+    return trash(paths) is not None
