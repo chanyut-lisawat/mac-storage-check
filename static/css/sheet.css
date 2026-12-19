@@ -65,3 +65,5 @@
 .risk-personal, .risk-never { background: rgba(215,0,21,.12); color: var(--danger); }
 .risk-inline { white-space: nowrap; font-size: 12px; }
 .risk-inline .app { color: var(--muted); }
+.chip-sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 4px; }
+.item .manage { white-space: nowrap; font-size: 13px; padding: 6px 10px; }

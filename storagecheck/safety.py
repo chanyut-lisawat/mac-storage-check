@@ -47,18 +47,23 @@ def _entries():
     return _explain_cache[EXPLAIN_FILE]
 
 
-def _lookup(path):
-    """รายการในสมุดที่ตรงกับ path (เทียบทีละ segment จาก home, pattern ที่ยาวกว่าชนะ)
+def _home_parts(path):
+    """segment ของ path นับจาก home หรือ None ถ้าอยู่นอก home
 
     รับทั้ง path ที่ขึ้นต้นด้วย HOME และด้วย realpath ของ HOME (หน้าเรียกดูใช้แบบหลัง)
     """
     for home in (HOME, os.path.realpath(HOME)):
         try:
-            parts = PurePath(path).relative_to(home).parts
-            break
+            return PurePath(path).relative_to(home).parts
         except ValueError:
             continue
-    else:
+    return None
+
+
+def _lookup(path):
+    """รายการในสมุดที่ตรงกับ path (เทียบทีละ segment จาก home, pattern ที่ยาวกว่าชนะ)"""
+    parts = _home_parts(path)
+    if parts is None:
         return None
     best = None
     for pat, entry in _entries():
@@ -92,6 +97,18 @@ def risk(path):
     if entry is not None:
         return entry["risk"]
     return "regenerates" if classify(path) == "cache" else "review"
+
+
+def holds_personal(path):
+    """path เป็นข้อมูลส่วนตัว หรือเป็นโฟลเดอร์ที่มีข้อมูลส่วนตัวตามสมุดอยู่ข้างใน"""
+    if risk(path) == "personal":
+        return True
+    parts = _home_parts(path)
+    if parts is None:
+        return False
+    return any(entry["risk"] == "personal" and len(pat) > len(parts)
+               and all(fnmatch.fnmatchcase(p, q) for p, q in zip(parts, pat))
+               for pat, entry in _entries())
 
 
 def risk_label(code):

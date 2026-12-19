@@ -2,13 +2,15 @@
 
 import { $, esc, fmt, shortPath } from "./dom.js";
 import { revealInFinder } from "./api.js";
+import { confirmBox } from "./dialog.js";
 import { state } from "./state.js";
 import { exportCsv } from "./export.js";
 import { kindLabel, riskLabel, explainText } from "./labels.js";
 import { t, onLangChange } from "./i18n.js";
 
 const selected = new Set();                // การเลือกคงอยู่แม้เปลี่ยนตัวกรอง
-let filter = { kind: null, old: false };   // ตัวกรองที่ใช้อยู่ตอนนี้
+let filter = { kind: null, old: false, risk: null };   // ตัวกรองที่ใช้อยู่ตอนนี้
+const RISKS = ["regenerates", "rebuildable", "review", "personal", "never"];
 
 /* title, sub และ action ของหน้าต่างเป็นสตริงหรือฟังก์ชัน (ฟังก์ชันถูกเรียกใหม่เมื่อเปลี่ยนภาษา) */
 const text = (v) => (typeof v === "function" ? v() : v);
@@ -23,7 +25,7 @@ function renderSheetHeader() {
 export function openSheet(cfg) {
   state.sheet = cfg;
   selected.clear();
-  filter = { kind: null, old: false };
+  filter = { kind: null, old: false, risk: null };
   renderSheetHeader();
   $("sheet-text").hidden = cfg.mode !== "text";
   $("sheet-list").hidden = cfg.mode !== "list";
@@ -53,24 +55,40 @@ function isOld(x) {
   return Date.now() / 1000 - x.last_access > state.settings.old_months * 30.44 * 86400;
 }
 
+/* ระดับความเสี่ยงที่มีในรายการ */
+function presentRisks(items) {
+  return RISKS.filter(r => items.some(x => x.risk === r));
+}
+
 function visibleItems() {
+  const risks = presentRisks(state.sheet.items());
+  if (!risks.includes(filter.risk) || risks.length < 2) filter.risk = null;    // ชิปของตัวกรองหายไปแล้ว ต้องไม่ค้าง
   const q = $("sheet-search").value.trim().toLowerCase();
   return state.sheet.items().filter(x =>
     (!q || x.path.toLowerCase().includes(q)) &&
     (!filter.kind || x.kind === filter.kind) &&
+    (!filter.risk || x.risk === filter.risk) &&
     (!filter.old || isOld(x)));
 }
 
 function renderChips() {
   const items = state.sheet.items();
   const kinds = [...new Set(items.map(x => x.kind))].sort((a, b) => kindLabel(a) < kindLabel(b) ? -1 : 1);
-  const chips = [`<button class="chip${filter.kind ? "" : " on"}" data-kind="">${esc(t("chips.all", { n: items.length }))}</button>`];
+  const risks = presentRisks(items);
+  const chips = [`<button class="chip${filter.kind || filter.risk ? "" : " on"}" data-kind="">${esc(t("chips.all", { n: items.length }))}</button>`];
   for (const k of kinds) {
     const n = items.filter(x => x.kind === k).length;
     chips.push(`<button class="chip${filter.kind === k ? " on" : ""}" data-kind="${esc(k)}">${esc(kindLabel(k))} ${n}</button>`);
   }
   if (items.some(x => x.last_access != null)) {
     chips.push(`<button class="chip${filter.old ? " on" : ""}" data-old="1">${esc(t("chips.old", { n: state.settings.old_months }))}</button>`);
+  }
+  if (risks.length > 1) {
+    chips.push(`<span class="chip-sep"></span>`);
+    for (const r of risks) {
+      const n = items.filter(x => x.risk === r).length;
+      chips.push(`<button class="chip${filter.risk === r ? " on" : ""}" data-risk="${esc(r)}">${esc(riskLabel(r))} ${n}</button>`);
+    }
   }
   $("sheet-chips").innerHTML = chips.join("");
 }
@@ -89,16 +107,41 @@ function explainHtml(x) {
     <p class="note">${esc(t("explain.note"))}</p></details>`;
 }
 
+/* แถวที่เลือกไม่ได้: ฉบับที่เก็บไว้ของไฟล์ซ้ำ และรายการห้ามลบ */
+function lockedRow(x) {
+  return x.keep || x.locked || x.risk === "never";
+}
+
+/* ปุ่มหลักของแถว: ถ้าสมุดบอกว่าควรจัดการผ่านแอปอื่น ให้เป็น "จัดการใน <แอป>" แทน "เปิดใน Finder" */
+function rowButton(x) {
+  const app = x.explain && x.explain.manage_in;
+  if (app) {
+    return `<button class="btn quiet manage" data-path="${esc(x.path)}">${esc(t("explain.manage_in", { app }))}</button>`;
+  }
+  return `<button class="btn quiet reveal" data-path="${esc(x.path)}" title="${esc(t("sheet.reveal_title"))}">${esc(t("common.finder_open"))}</button>`;
+}
+
+/* บอกวิธีจัดการผ่านแอปเจ้าของ แล้วเปิดใน Finder ถ้าผู้ใช้ต้องการ (ไม่เปิดหรือสั่งงานแอปให้) */
+async function showManage(path) {
+  const x = state.sheet.items().find(i => i.path === path);
+  if (!x || !x.explain) return;
+  const app = x.explain.manage_in;
+  const txt = explainText(x);
+  const ok = await confirmBox(`${t("explain.manage_hint", { app })}\n\n${t("explain.loss")} ${txt.loss}`,
+    { title: t("explain.manage_in", { app }), confirmLabel: t("common.finder_open") });
+  if (ok) revealInFinder(path);
+}
+
 export function renderList() {
   const rows = visibleItems();
   $("sheet-list").innerHTML = rows.length ? rows.map(x => `
     <div class="item">
       <label class="pick">
-        <input type="checkbox" data-path="${esc(x.path)}" ${x.keep ? "disabled" : ""} ${selected.has(x.path) ? "checked" : ""}>
+        <input type="checkbox" data-path="${esc(x.path)}" ${lockedRow(x) ? "disabled" : ""} ${selected.has(x.path) ? "checked" : ""}>
         <span class="sz">${fmt(x.size)}</span>
         <span class="name">${esc(shortPath(x.path).split("/").pop())}${x.keep ? ` <span class="badge">${esc(t("sheet.keep"))}</span>` : ""}<small>${esc(shortPath(x.path))}</small></span>
       </label>
-      <button class="btn quiet reveal" data-path="${esc(x.path)}" title="${esc(t("sheet.reveal_title"))}">${esc(t("common.finder_open"))}</button>
+      ${rowButton(x)}
       ${explainHtml(x)}
     </div>`).join("") : `<div class="empty">${esc(t("sheet.empty"))}</div>`;
   renderChips();
@@ -129,13 +172,17 @@ export function initSheet() {
   });
   $("sheet-list").addEventListener("click", (e) => {
     const btn = e.target.closest(".reveal");
-    if (btn) revealInFinder(btn.dataset.path);
+    if (btn) return revealInFinder(btn.dataset.path);
+    const manage = e.target.closest(".manage");
+    if (manage) showManage(manage.dataset.path);
   });
   $("sheet-chips").addEventListener("click", (e) => {
     const chip = e.target.closest(".chip");
     if (!chip) return;
     if ("old" in chip.dataset) filter.old = !filter.old;
-    else filter.kind = chip.dataset.kind || null;
+    else if ("risk" in chip.dataset) filter.risk = filter.risk === chip.dataset.risk ? null : chip.dataset.risk;
+    else if (chip.dataset.kind) filter.kind = chip.dataset.kind;
+    else filter = { ...filter, kind: null, risk: null };      // ชิป "ทั้งหมด" ล้างทั้งประเภทและความเสี่ยง
     renderList();
   });
   $("sheet-search").addEventListener("input", renderList);

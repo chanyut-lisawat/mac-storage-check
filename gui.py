@@ -291,6 +291,9 @@ def api_trash(body):
     paths = body.get("paths") or []
     if not paths:
         return fail("api.trash.none_selected")
+    personal = [p for p in paths if scan.holds_personal(p)]
+    if personal and not body.get("confirm_personal"):     # ข้อมูลส่วนตัวต้องผ่านการยืนยันเพิ่มในหน้าเว็บก่อน
+        return {**fail("api.trash.personal_unconfirmed", n=len(personal)), "personal": personal}
     ok, output = capture_result(scan.move_to_trash, paths)
     scan.clear_index()      # ไฟล์ที่ย้ายไปแล้วต้องไม่ค้างในดัชนี
     if ok:

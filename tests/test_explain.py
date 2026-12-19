@@ -186,6 +186,13 @@ class Matching(unittest.TestCase):
             self.assertFalse(safety.move_to_trash([path]))
         trash.assert_not_called()
 
+    def test_folder_holding_personal_data_counts_as_personal(self):
+        self.use(entry("cards", ["Library/App Support/Cards"], risk="personal"))
+        self.assertTrue(safety.holds_personal(str(H / "Library/App Support")))
+        self.assertTrue(safety.holds_personal(str(H / "Library/App Support/Cards/deck.db")))
+        self.assertFalse(safety.holds_personal(str(H / "Library/Other")))
+        self.assertFalse(safety.holds_personal(str(H / "Movies")))
+
     def test_risk_without_an_entry(self):
         self.use()
         self.assertEqual(safety.risk(str(H / "Library/Caches/com.some.app/x")), "regenerates")
