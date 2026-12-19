@@ -115,6 +115,8 @@ pre.out { white-space: pre-wrap; word-break: break-word; font: 12px/1.5 ui-monos
   background: var(--card); color: var(--text); }
 .plan-summary { font-weight: 600; margin: 0 0 4px; }
 .plan-summary.short { color: var(--warn); }
+.plan-stale { color: var(--warn); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0; }
+.health-main .health-plan { align-self: flex-start; margin-top: 6px; }
 .plan-step { margin-top: 20px; }
 .plan-step h3 { font-size: 15px; margin: 0 0 6px; display: flex; justify-content: space-between; gap: 12px; }
 .plan-step h3 span { font-weight: 400; color: var(--muted); font-size: 13px; }

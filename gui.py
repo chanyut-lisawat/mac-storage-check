@@ -149,7 +149,8 @@ def api_plan(body):
         step["items"] = [with_explain(x) for x in step["items"]]
     p["manual"] = [with_explain(x) for x in p["manual"]]
     searched = {k: k in data for k in scan.DUP_KEYS}     # ค้นหาไฟล์ซ้ำ/โฟลเดอร์ซ้ำไว้แล้วหรือยัง
-    return {**p, "scan_time": data.get("time"), "searched": searched}
+    return {**p, "scan_time": data.get("time"), "searched": searched,
+            "stale": plan.is_stale(data.get("time"), datetime.now()), "stale_days": plan.STALE_DAYS}
 
 
 def api_settings(body):

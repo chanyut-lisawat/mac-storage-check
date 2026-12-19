@@ -294,6 +294,7 @@
   "api.trash.done": "Moved to Trash",
 
   "health.header": "== Mac health ==",
+  "health.plan_btn": "Plan to free space back to {pct}%",
   "health.note": "General advice, not a diagnosis of this specific Mac. This tool only reads status and does not fix anything.",
   "health.name.disk": "Free space",
   "health.name.uptime": "Uptime",
@@ -345,6 +346,8 @@
   "plan.short": "Everything together frees {size} of the {target} target, {missing} short",
   "plan.from_scan": "From the scan at {time} (not rescanned)",
   "plan.counted_part": "Counts only the part not already counted, out of {size} in total",
+  "plan.stale": "This scan is more than {n} days old and files may have changed. Consider rescanning before you decide",
+  "plan.rescan": "Rescan",
   "plan.step_sum": "This step {size} · total {total}",
   "plan.manual": "Your choice",
   "plan.manual_note": "Personal data. The plan never picks it; decide yourself from that item's card",

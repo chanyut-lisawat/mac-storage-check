@@ -30,7 +30,11 @@ def check_disk():
     u = shutil.disk_usage(HOME)
     pct = u.free / u.total * 100
     status = "bad" if pct < DISK_BAD_PCT else "warn" if pct < DISK_WARN_PCT else "ok"
-    return _result("disk", status, "health.disk.msg", free_gb=round(u.free / 1024**3, 1), pct=round(pct))
+    result = _result("disk", status, "health.disk.msg", free_gb=round(u.free / 1024**3, 1), pct=round(pct),
+                     warn_pct=DISK_WARN_PCT)
+    # ไบต์ที่ต้องคืนให้พื้นที่ว่างกลับถึงเส้นเตือน (0 ถ้าถึงแล้ว) หน้าเว็บใช้ตั้งเป้าแผนคืนพื้นที่
+    result["reclaim_bytes"] = max(0, -(-(u.total * DISK_WARN_PCT) // 100) - u.free)
+    return result
 
 
 def _boot_time():

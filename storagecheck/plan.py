@@ -1,6 +1,10 @@
 """แผนคืนพื้นที่: รวบรวมรายการจากผลสแกนล่าสุด แล้วเลือกจากเสี่ยงน้อยไปมากจนครบเป้า (ยังไม่ลบอะไร)"""
 
+from datetime import datetime, timedelta
+
 from .safety import holds_personal, in_home, is_never, risk
+
+STALE_DAYS = 7   # ผลสแกนเก่ากว่านี้ แผนเตือนให้สแกนใหม่ (ไม่บล็อก)
 
 # ระดับที่แผนเลือกให้อัตโนมัติ เรียงจากเสี่ยงน้อยไปมาก personal ให้ผู้ใช้เลือกเอง never ไม่แสดงเลย
 AUTO_LEVELS = ("regenerates", "rebuildable", "review")
@@ -95,3 +99,11 @@ def plan(target, items):
               and not any(_inside(i["path"], p) for p in chosen)]
     return {"target": target, "selected_total": total, "shortfall": max(0, target - total),
             "steps": steps, "manual": manual}
+
+
+def is_stale(scan_time, now):
+    """ผลสแกนที่บันทึกเมื่อ scan_time (ISO) เก่ากว่า STALE_DAYS วันหรือไม่ เวลาที่อ่านไม่ได้ถือว่าไม่เก่า"""
+    try:
+        return now - datetime.fromisoformat(scan_time) > timedelta(days=STALE_DAYS)
+    except (TypeError, ValueError):
+        return False

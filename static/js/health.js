@@ -4,6 +4,7 @@ import { $, esc } from "./dom.js";
 import { api } from "./api.js";
 import { state } from "./state.js";
 import { t, onLangChange } from "./i18n.js";
+import { openPlanFor } from "./plan.js";
 
 const ICON = { ok: "🟢", warn: "🟡", bad: "🔴", unknown: "⚪" };
 let results = null;     // เก็บผลล่าสุดไว้วาดใหม่เมื่อเปลี่ยนภาษา
@@ -17,6 +18,7 @@ const row = (r) => `
         <strong>${esc(t(`health.name.${r.id}`))}</strong>
         <span>${esc(t(r.key, r.vars))}</span>
         ${r.hint ? `<span class="health-hint">${esc(t(r.hint))}</span>` : ""}
+        ${r.reclaim_bytes > 0 ? `<button class="btn quiet health-plan" type="button" data-bytes="${esc(String(r.reclaim_bytes))}">${esc(t("health.plan_btn", { pct: r.vars.warn_pct }))}</button>` : ""}
       </div>
       <span class="health-badge">${esc(t(`health.status.${r.status}`))}</span>
     </div>`;
@@ -32,6 +34,8 @@ function render() {
   $("sheet-text").innerHTML = `${results.map(row).join("")}${updatesBlock()}<p class="note">${esc(t("health.note"))}</p>`;
   const btn = $("health-updates-btn");
   if (btn) btn.onclick = checkUpdates;
+  const planBtn = document.querySelector("#sheet-text .health-plan");
+  if (planBtn) planBtn.onclick = () => openPlanFor(Number(planBtn.dataset.bytes));
 }
 
 async function checkUpdates() {

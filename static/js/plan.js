@@ -2,6 +2,8 @@
 
 import { $, esc, fmt, shortPath } from "./dom.js";
 import { api } from "./api.js";
+import { openSheet } from "./sheet.js";
+import { runScan } from "./scan.js";
 import { state } from "./state.js";
 import { riskBadge, explainText } from "./labels.js";
 import { t, locale, onLangChange } from "./i18n.js";
@@ -45,8 +47,11 @@ function summary(p) {
   const hint = unchecked.length
     ? `<p class="note">${esc(t("plan.unchecked", { what: unchecked.map(k => t(`plan.unchecked.${k}`)).join(t("plan.and")) }))}</p>`
     : "";
+  const stale = p.stale
+    ? `<p class="plan-stale">${esc(t("plan.stale", { n: p.stale_days }))} <button class="btn quiet" type="button" id="plan-rescan">${esc(t("plan.rescan"))}</button></p>`
+    : "";
   return `<p class="plan-summary${p.shortfall > 0 ? " short" : ""}">${esc(head)}</p>
-    <p class="note">${esc(t("plan.from_scan", { time: when }))}</p>${hint}`;
+    <p class="note">${esc(t("plan.from_scan", { time: when }))}</p>${stale}${hint}`;
 }
 
 function body() {
@@ -68,11 +73,16 @@ function body() {
 function render() {
   $("sheet-text").innerHTML = `
     <form class="plan-goal" id="plan-form">
-      <label>${esc(t("plan.goal"))} <input type="number" id="plan-gb" min="1" step="any" value="${esc(goalGb)}" placeholder="20"> GB</label>
+      <label>${esc(t("plan.goal"))} <input type="number" id="plan-gb" min="0.1" step="any" value="${esc(goalGb)}" placeholder="20"> GB</label>
       <button class="btn" type="submit">${esc(t("plan.make"))}</button>
     </form>
     <div id="plan-body">${body()}</div>`;
   $("plan-form").onsubmit = (e) => { e.preventDefault(); makePlan(); };
+  const rescan = $("plan-rescan");
+  if (rescan) rescan.onclick = async () => {
+    await runScan();
+    if (state.sheet === planSheet) makePlan();
+  };
 }
 
 async function makePlan() {
@@ -93,6 +103,13 @@ async function makePlan() {
     error = t("error.with_message", { message: e.message });
   }
   if (state.sheet === planSheet) render();
+}
+
+/* เปิดแผนพร้อมเป้า (ไบต์) แล้วจัดแผนทันที ใช้จากการ์ดพื้นที่ว่างในหน้าสุขภาพเครื่อง */
+export function openPlanFor(bytes) {
+  goalGb = String(Math.ceil(bytes / 1e8) / 10);       // GB ทศนิยม ปัดขึ้น 0.1 ให้ได้ไม่ต่ำกว่าเป้า
+  openSheet(planSheet);
+  makePlan();
 }
 
 export const planSheet = {

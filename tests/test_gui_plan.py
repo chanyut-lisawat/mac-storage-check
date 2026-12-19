@@ -59,6 +59,13 @@ class PlanApi(unittest.TestCase):
         status, p = self.post({"target_bytes": 1 * GB})
         self.assertEqual(status, 200)
         self.assertEqual(p["scan_time"], "2026-12-18T13:04:36")
+        self.assertIn("stale", p)
+
+    def test_old_scan_is_flagged_stale_but_still_planned(self):
+        _, p = self.post({"target_bytes": 1 * GB}, saved={**SAVED, "time": "2020-01-01T00:00:00"})
+        self.assertTrue(p["stale"])
+        self.assertEqual(p["stale_days"], 7)
+        self.assertEqual(p["selected_total"], 2 * GB)
         self.assertEqual(p["selected_total"], 2 * GB)
         first = p["steps"][0]
         self.assertEqual(first["risk"], "regenerates")

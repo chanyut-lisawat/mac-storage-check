@@ -8,13 +8,14 @@ import sys
 import tempfile
 import unittest
 
+from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from storagecheck import history, safety
-from storagecheck.plan import candidates, plan
+from storagecheck.plan import candidates, is_stale, plan
 
 H = safety.HOME
 GB = 10 ** 9
@@ -89,6 +90,19 @@ class Plan(unittest.TestCase):
             self.assertEqual(picked(p), [])
             self.assertEqual(p["selected_total"], 0)
             self.assertEqual(p["shortfall"], 0)
+
+
+class Stale(unittest.TestCase):
+    NOW = datetime(2026, 12, 19, 12, 0, 0)
+
+    def test_older_than_seven_days_is_stale(self):
+        self.assertFalse(is_stale("2026-12-12T12:00:00", self.NOW))     # ครบ 7 วันพอดี ยังไม่เก่า
+        self.assertTrue(is_stale("2026-12-12T11:59:59", self.NOW))
+        self.assertFalse(is_stale("2026-12-18T13:04:36", self.NOW))
+
+    def test_unknown_time_is_not_flagged(self):
+        for bad in (None, "", "yesterday"):
+            self.assertFalse(is_stale(bad, self.NOW), bad)
 
 
 class Candidates(unittest.TestCase):

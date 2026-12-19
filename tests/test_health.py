@@ -28,6 +28,12 @@ class Thresholds(unittest.TestCase):
             with disk(pct):
                 self.assertEqual(health.check_disk()["status"], want, pct)
 
+    def test_disk_reclaim_target_reaches_the_warning_line(self):
+        cases = {9: 6, 14: 1, 15: 0, 40: 0}     # ว่าง % ของ 100 -> ต้องคืนกี่หน่วยให้ว่างถึง 15%
+        for free, want in cases.items():
+            with mock.patch.object(health.shutil, "disk_usage", return_value=mock.Mock(free=free, total=100)):
+                self.assertEqual(health.check_disk()["reclaim_bytes"], want, free)
+
     def test_uptime(self):
         with mock.patch.object(health, "_boot_time", return_value=0):
             self.assertEqual(health.check_uptime()["status"], "warn")
