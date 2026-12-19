@@ -5,13 +5,15 @@ plan() คืนผลจากข้อมูลล้วน ไม่แตะ
 """
 
 import sys
+import tempfile
 import unittest
 
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from storagecheck import safety
+from storagecheck import history, safety
 from storagecheck.plan import candidates, plan
 
 H = safety.HOME
@@ -104,6 +106,86 @@ class Candidates(unittest.TestCase):
         folder = str(H / "Library/Application Support/Anki2")
         got = candidates({"cache": [], "files": [{"size": 1, "path": folder}]})
         self.assertEqual([x["risk"] for x in got], ["personal"])
+
+    def test_duplicate_copies_except_the_kept_one(self):
+        a, b, c = (str(H / f"Documents/copy{i}.zip") for i in "abc")
+        f1, f2 = str(H / "Projects/old"), str(H / "Projects/new")
+        data = {"cache": [], "files": [],
+                "duplicates": [{"size": 5, "path": a, "keep": False, "group": 0},
+                               {"size": 5, "path": b, "keep": True, "group": 0},
+                               {"size": 5, "path": c, "keep": False, "group": 0}],
+                "folder_duplicates": [{"size": 9, "path": f1, "keep": False, "group": 0},
+                                      {"size": 9, "path": f2, "keep": True, "group": 0}]}
+        got = {x["path"]: x["source"] for x in candidates(data)}
+        self.assertEqual(got, {a: "duplicate", c: "duplicate", f1: "folder_duplicate"})
+
+    def test_group_whose_kept_copy_is_gone_is_left_out(self):
+        a, b = (str(H / f"Documents/copy{i}.zip") for i in "ab")
+        data = {"duplicates": [{"size": 5, "path": a, "keep": False, "group": 3},
+                               {"size": 5, "path": b, "keep": False, "group": 3}]}
+        self.assertEqual(candidates(data), [])
+
+    def test_large_file_that_is_also_a_duplicate_is_listed_once_as_duplicate(self):
+        a, b = (str(H / f"Movies/clip{i}.mov") for i in "ab")
+        data = {"files": [{"size": 5, "path": a}],
+                "duplicates": [{"size": 5, "path": a, "keep": False, "group": 0},
+                               {"size": 5, "path": b, "keep": True, "group": 0}]}
+        self.assertEqual([(x["path"], x["source"]) for x in candidates(data)], [(a, "duplicate")])
+
+    def test_duplicate_inside_a_picked_cache_folder_is_not_counted_twice(self):
+        cache = str(H / "Library/Caches/com.example.app")
+        dup = cache + "/blob.bin"
+        data = {"cache": [{"size": 10, "path": cache}],
+                "duplicates": [{"size": 4, "path": dup, "keep": False, "group": 0},
+                               {"size": 4, "path": str(H / "Documents/blob.bin"), "keep": True, "group": 0}]}
+        p = plan(100, candidates(data))
+        self.assertEqual(p["selected_total"], 10)
+
+    def test_kept_copy_that_is_also_a_large_file_is_never_picked_with_its_spare(self):
+        spare, kept = str(H / "Documents/a.zip"), str(H / "Downloads/a.zip")
+        data = {"files": [{"size": 5, "path": kept}],
+                "duplicates": [{"size": 5, "path": spare, "keep": False, "group": 0},
+                               {"size": 5, "path": kept, "keep": True, "group": 0}]}
+        p = plan(100, candidates(data))
+        chosen = [x for s in p["steps"] for x in s["selected"]]
+        self.assertFalse(spare in chosen and kept in chosen, chosen)
+        self.assertEqual(p["selected_total"], 5)
+
+    def test_kept_copy_inside_a_picked_folder_keeps_its_spare_out(self):
+        cache = str(H / "Library/Caches/com.example.app")
+        kept, spare = cache + "/blob.bin", str(H / "Documents/blob.bin")
+        data = {"cache": [{"size": 10, "path": cache}],
+                "duplicates": [{"size": 4, "path": spare, "keep": False, "group": 0},
+                               {"size": 4, "path": kept, "keep": True, "group": 0}]}
+        p = plan(100, candidates(data))
+        chosen = [x for s in p["steps"] for x in s["selected"]]
+        self.assertNotIn(spare, chosen)
+        self.assertEqual(p["selected_total"], 10)
+
+    def test_file_and_folder_keepers_that_disagree_never_lose_both_copies(self):
+        fa, fb = str(H / "Backup/A"), str(H / "Backup/B")
+        data = {"duplicates": [{"size": 4, "path": fa + "/x", "keep": True, "group": 0},
+                               {"size": 4, "path": fb + "/x", "keep": False, "group": 0}],
+                "folder_duplicates": [{"size": 9, "path": fa, "keep": False, "group": 0},
+                                      {"size": 9, "path": fb, "keep": True, "group": 0}]}
+        p = plan(100, candidates(data))
+        chosen = {x for s in p["steps"] for x in s["selected"]}
+        self.assertNotEqual(chosen, {fa, fb + "/x"})
+        self.assertEqual(len(chosen), 1)
+
+    def test_from_saved_results_in_a_temp_folder(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        folder = Path(tmp.name)
+        with mock.patch.object(history, "CACHE_DIR", folder), \
+                mock.patch.object(history, "LAST_SCAN", folder / "last_scan.json"):
+            spare, kept = str(H / "Documents/a.zip"), str(H / "Downloads/a.zip")
+            history.save_last_scan({"time": "2026-12-18T13:04:36", "files": [], "cache": []})
+            history.remember_duplicates("duplicates", [
+                {"size": 5, "path": spare, "keep": False, "group": 0, "kind": "archive"},
+                {"size": 5, "path": kept, "keep": True, "group": 0, "kind": "archive"}])
+            got = candidates(history.load_last_scan())
+        self.assertEqual([(x["path"], x["source"]) for x in got], [(spare, "duplicate")])
 
     def test_outside_home_and_never_are_dropped(self):
         data = {"cache": [], "files": [{"size": 1, "path": "/private/var/x.bin"},

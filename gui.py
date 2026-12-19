@@ -148,7 +148,8 @@ def api_plan(body):
     for step in p["steps"]:
         step["items"] = [with_explain(x) for x in step["items"]]
     p["manual"] = [with_explain(x) for x in p["manual"]]
-    return {**p, "scan_time": data.get("time")}
+    searched = {k: k in data for k in scan.DUP_KEYS}     # ค้นหาไฟล์ซ้ำ/โฟลเดอร์ซ้ำไว้แล้วหรือยัง
+    return {**p, "scan_time": data.get("time"), "searched": searched}
 
 
 def api_settings(body):
@@ -278,10 +279,11 @@ def api_duplicates(_body):
     atimes = {}
     with LOCK:
         groups = scan.find_duplicates(atimes, scan.cached_rows())
-    items = []
-    for gi, (size, paths) in enumerate(groups):
-        keep = scan.keeper(paths)
-        items += [{**item(size, p, atimes.get(p)), "keep": p == keep, "group": gi} for p in paths]
+        items = []
+        for gi, (size, paths) in enumerate(groups):
+            keep = scan.keeper(paths)
+            items += [{**item(size, p, atimes.get(p)), "keep": p == keep, "group": gi} for p in paths]
+        scan.remember_duplicates("duplicates", items)     # แผนคืนพื้นที่ใช้ผลนี้ได้ (ใน LOCK ไม่ให้ชนกับการตัดรายการหลังลบ)
     return {"items": [with_explain(x) for x in items]}
 
 
@@ -289,9 +291,10 @@ def api_folder_duplicates(_body):
     """โฟลเดอร์ซ้ำแบบแบน ทุกแถวมี group และ keep (true = ฉบับที่เก็บไว้ ย้ายไม่ได้)"""
     with LOCK:
         groups = scan.find_folder_duplicates(scan.cached_rows())
-    items = []
-    for gi, (size, paths, keep) in enumerate(groups):
-        items += [{**item(size, p), "kind": "folder", "keep": p == keep, "group": gi} for p in paths]
+        items = []
+        for gi, (size, paths, keep) in enumerate(groups):
+            items += [{**item(size, p), "kind": "folder", "keep": p == keep, "group": gi} for p in paths]
+        scan.remember_duplicates("folder_duplicates", items)
     return {"items": [with_explain(x) for x in items]}
 
 

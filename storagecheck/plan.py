@@ -6,18 +6,37 @@ from .safety import holds_personal, in_home, is_never, risk
 AUTO_LEVELS = ("regenerates", "rebuildable", "review")
 
 
-def candidates(data):
-    """รายการที่คืนพื้นที่ได้จากผลสแกนล่าสุด: cache และไฟล์ใหญ่ ที่อยู่ใน home และไม่ห้ามลบ
+def _spare_copies(rows):
+    """สำเนาที่ย้ายได้ของไฟล์ซ้ำ พร้อม keeps = path ของฉบับที่เก็บไว้ในกลุ่ม
 
+    กลุ่มที่ไม่มีฉบับที่เก็บไว้เหลืออยู่ถูกตัดทั้งกลุ่ม (กันลบสำเนาสุดท้าย)
+    """
+    kept = {x["group"]: x["path"] for x in rows if x.get("keep")}
+    return [{**x, "keeps": kept[x["group"]]} for x in rows if not x.get("keep") and x.get("group") in kept]
+
+
+def candidates(data):
+    """รายการที่คืนพื้นที่ได้จากผลสแกนล่าสุด: ไฟล์ซ้ำ โฟลเดอร์ซ้ำ (ถ้าค้นหาไว้) cache และไฟล์ใหญ่
+
+    เฉพาะที่อยู่ใน home และไม่ห้ามลบ path เดียวกันนับครั้งเดียว (ไฟล์ซ้ำมาก่อน เพราะบอกได้ว่ามีอีกสำเนา)
     โฟลเดอร์ที่มีข้อมูลส่วนตัวอยู่ข้างในนับเป็น personal แผนจึงไม่เลือกให้
     """
-    out = []
-    for source, key in (("cache", "cache"), ("large", "files")):
-        for row in data.get(key, []):
+    sources = (("duplicate", _spare_copies(data.get("duplicates", []))),
+               ("folder_duplicate", _spare_copies(data.get("folder_duplicates", []))),
+               ("cache", data.get("cache", [])),
+               ("large", data.get("files", [])))
+    out, seen = [], set()
+    for source, rows in sources:
+        for row in rows:
             path = row["path"]
-            if in_home(path) and not is_never(path):
-                level = "personal" if holds_personal(path) else risk(path)
-                out.append({"path": path, "size": row["size"], "source": source, "risk": level})
+            if path in seen or not in_home(path) or is_never(path):
+                continue
+            seen.add(path)
+            level = "personal" if holds_personal(path) else risk(path)
+            c = {"path": path, "size": row["size"], "source": source, "risk": level}
+            if "keeps" in row:
+                c["keeps"] = row["keeps"]
+            out.append(c)
     return out
 
 
@@ -30,14 +49,26 @@ def _remainder(item, chosen):
     return item["size"] - sum(n for p, n in chosen.items() if _inside(p, item["path"]))
 
 
+def _loses_last_copy(item, chosen, protected):
+    """เลือก item แล้วสำเนาสุดท้ายของกลุ่มไฟล์ซ้ำจะไปถังขยะด้วยหรือไม่
+
+    สำเนาที่เลือกไว้แล้วทำให้ฉบับที่เก็บไว้ (protected) ห้ามอยู่ใต้ item และฉบับที่เก็บไว้ของ item เองห้ามอยู่ใต้สิ่งที่เลือกแล้ว
+    """
+    keeps = item.get("keeps")
+    return (any(_inside(k, item["path"]) for k in protected)
+            or (keeps is not None and any(_inside(keeps, p) for p in chosen)))
+
+
 def plan(target, items):
     """จัดแผนให้ได้ target ไบต์ จากรายการ {path, size, risk, ...} คืนผลจากข้อมูลล้วน ไม่แตะดิสก์
 
     เรียงตามระดับ AUTO_LEVELS แล้วจากใหญ่ไปเล็ก เลือกจนครบเป้าแล้วหยุด
     รายการที่อยู่ใต้รายการที่เลือกแล้วไม่ถูกนับซ้ำ: ตัวในข้ามไป ตัวนอกนับเฉพาะส่วนที่เหลือ
     รายการที่เลือกมี counted คือจำนวนไบต์ที่นับให้จริง
+    สำเนาไฟล์ซ้ำ (มี keeps) ไม่ถูกเลือกคู่กับสิ่งที่มีฉบับที่เก็บไว้อยู่ข้างใน
     """
     chosen = {}             # path ที่เลือกแล้ว -> จำนวนไบต์ที่นับให้
+    protected = set()       # ฉบับที่เก็บไว้ของสำเนาที่เลือกแล้ว ต้องไม่ไปถังขยะ
     total = 0
     steps = []
     for level in AUTO_LEVELS if target > 0 else ():
@@ -45,11 +76,14 @@ def plan(target, items):
         for item in sorted((i for i in items if i["risk"] == level), key=lambda i: -i["size"]):
             if any(_inside(item["path"], p) for p in chosen):
                 continue
-            counted = _remainder(item, chosen) if total < target else 0
+            blocked = total >= target or _loses_last_copy(item, chosen, protected)
+            counted = 0 if blocked else _remainder(item, chosen)
             if counted <= 0:
                 shown.append(item)
                 continue
             chosen[item["path"]] = counted
+            if "keeps" in item:
+                protected.add(item["keeps"])
             shown.append({**item, "counted": counted})
             selected.append(item["path"])
             subtotal += counted

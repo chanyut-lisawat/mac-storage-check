@@ -334,7 +334,7 @@
 
   "plan.btn": "Free up a target",
   "plan.title": "Free up a target amount",
-  "plan.sub": "Type how much space you need. The plan uses cache and large files from the last scan, lowest risk first",
+  "plan.sub": "Type how much space you need. The plan uses cache, large files and duplicates from the latest results, lowest risk first",
   "plan.goal": "Space needed",
   "plan.make": "Make plan",
   "plan.loading": "Making the plan…",
@@ -350,5 +350,11 @@
   "plan.manual_note": "Personal data. The plan never picks it; decide yourself from that item's card",
   "plan.view_only": "This plan is view-only; nothing has been deleted. ✓ marks what the plan picks",
   "plan.source.cache": "cache",
-  "plan.source.large": "large file"
+  "plan.source.large": "large file",
+  "plan.source.duplicate": "duplicate file",
+  "plan.source.folder_duplicate": "duplicate folder",
+  "plan.unchecked": "This plan does not include {what} yet because they have not been searched. Search from their card, then make the plan again",
+  "plan.unchecked.duplicates": "duplicate files",
+  "plan.unchecked.folder_duplicates": "duplicate folders",
+  "plan.and": " and "
 }

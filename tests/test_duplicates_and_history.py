@@ -175,6 +175,19 @@ class PruneLastScan(unittest.TestCase):
         self.assertEqual(len(data["folders"]), 1)       # ขนาดโฟลเดอร์ไม่ถูกแก้ ต้องสแกนใหม่
         self.assertFalse(self.file.with_suffix(".tmp").exists())
 
+    def test_duplicate_results_are_kept_with_the_scan_and_pruned_too(self):
+        history.save_last_scan({"time": "2026-01-01T00:00:00", "files": [], "cache": []})
+        rows = [{"path": "/h/a", "size": 1, "keep": True, "group": 0, "kind": "other"},
+                {"path": "/h/b", "size": 1, "keep": False, "group": 0, "kind": "other"}]
+        history.remember_duplicates("duplicates", rows)
+        history.prune_last_scan(["/h/b"])
+        data = history.load_last_scan()
+        self.assertEqual(data["duplicates"], [{"path": "/h/a", "size": 1, "keep": True, "group": 0}])
+
+    def test_duplicate_results_without_a_saved_scan_are_not_saved(self):
+        history.remember_duplicates("folder_duplicates", [{"path": "/h/a", "size": 1, "keep": True, "group": 0}])
+        self.assertFalse(self.file.exists())
+
     def test_no_saved_scan_is_a_no_op(self):
         history.prune_last_scan(["/h/a"])
         self.assertFalse(self.file.exists())

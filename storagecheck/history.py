@@ -30,13 +30,26 @@ def save_last_scan(data):
     os.replace(tmp, LAST_SCAN)
 
 
+# ผลไฟล์ซ้ำและโฟลเดอร์ซ้ำที่เก็บคู่กับผลสแกน ให้แผนคืนพื้นที่ใช้ได้โดยไม่ค้นหาใหม่ (สแกนใหม่แล้วหายไปด้วย)
+DUP_KEYS = ("duplicates", "folder_duplicates")
+
+
+def remember_duplicates(key, items):
+    """เก็บผลไฟล์ซ้ำ (key = duplicates หรือ folder_duplicates) ลงผลสแกนล่าสุด ถ้ามีผลสแกนอยู่"""
+    data = load_last_scan()
+    if not data:
+        return
+    data[key] = [{"path": x["path"], "size": x["size"], "keep": x["keep"], "group": x["group"]} for x in items]
+    save_last_scan(data)
+
+
 def prune_last_scan(removed_paths):
     """ตัดรายการที่ถูกย้ายไปถังขยะออกจากผลสแกนล่าสุด เพื่อไม่ให้กลับมาแสดงเมื่อรีเฟรชหน้าเว็บ"""
     data = load_last_scan()
     if not data:
         return
     gone = set(removed_paths)
-    for key in ("files", "cache"):
+    for key in ("files", "cache") + DUP_KEYS:
         if key in data:
             data[key] = [x for x in data[key] if x.get("path") not in gone]
     save_last_scan(data)

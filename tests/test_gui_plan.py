@@ -44,11 +44,11 @@ class PlanApi(unittest.TestCase):
         cls.server.server_close()
         cls.patch.stop()
 
-    def post(self, body, saved=SAVED):
+    def post(self, body, saved=SAVED, route="/api/plan"):
         with mock.patch.object(gui.scan, "load_last_scan", return_value=saved), \
                 mock.patch.object(gui.scan, "scan", side_effect=AssertionError("must not rescan")):
             conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
-            conn.request("POST", "/api/plan", body=json.dumps(body),
+            conn.request("POST", route, body=json.dumps(body),
                          headers={"Content-Type": "application/json"})
             r = conn.getresponse()
             data = json.loads(r.read())
@@ -73,6 +73,27 @@ class PlanApi(unittest.TestCase):
         _, p = self.post({"target_bytes": 100 * GB})
         self.assertEqual(p["selected_total"], 10 * GB)
         self.assertEqual(p["shortfall"], 90 * GB)
+
+    def test_duplicates_from_the_saved_results_join_the_plan(self):
+        copy, kept = str(H / "Documents/a.zip"), str(H / "Downloads/a.zip")
+        saved = {**SAVED, "duplicates": [{"size": 3 * GB, "path": copy, "keep": False, "group": 0},
+                                         {"size": 3 * GB, "path": kept, "keep": True, "group": 0}]}
+        _, p = self.post({"target_bytes": 100 * GB}, saved=saved)
+        items = {x["path"]: x["source"] for s in p["steps"] for x in s["items"]}
+        self.assertEqual(items[copy], "duplicate")
+        self.assertNotIn(kept, items)
+        self.assertEqual(p["searched"], {"duplicates": True, "folder_duplicates": False})
+
+    def test_finding_duplicates_saves_them_for_the_plan(self):
+        a, b = str(H / "Documents/a.zip"), str(H / "Downloads/a.zip")
+        with mock.patch.object(gui.scan, "cached_rows", return_value=[]), \
+                mock.patch.object(gui.scan, "find_duplicates", return_value=[(5, [a, b])]), \
+                mock.patch.object(gui.scan, "keeper", return_value=b), \
+                mock.patch.object(gui.scan, "remember_duplicates") as remember:
+            self.post({}, route="/api/duplicates")
+        key, rows = remember.call_args.args
+        self.assertEqual(key, "duplicates")
+        self.assertEqual({(x["path"], x["keep"]) for x in rows}, {(a, False), (b, True)})
 
     def test_no_saved_scan(self):
         _, p = self.post({"target_bytes": GB}, saved=None)

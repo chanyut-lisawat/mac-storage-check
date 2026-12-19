@@ -41,8 +41,12 @@ function summary(p) {
   const head = p.shortfall > 0
     ? t("plan.short", { size: fmt(p.selected_total), target: fmt(p.target), missing: fmt(p.shortfall) })
     : t("plan.enough", { size: fmt(p.selected_total), target: fmt(p.target) });
+  const unchecked = ["duplicates", "folder_duplicates"].filter(k => p.searched && !p.searched[k]);
+  const hint = unchecked.length
+    ? `<p class="note">${esc(t("plan.unchecked", { what: unchecked.map(k => t(`plan.unchecked.${k}`)).join(t("plan.and")) }))}</p>`
+    : "";
   return `<p class="plan-summary${p.shortfall > 0 ? " short" : ""}">${esc(head)}</p>
-    <p class="note">${esc(t("plan.from_scan", { time: when }))}</p>`;
+    <p class="note">${esc(t("plan.from_scan", { time: when }))}</p>${hint}`;
 }
 
 function body() {

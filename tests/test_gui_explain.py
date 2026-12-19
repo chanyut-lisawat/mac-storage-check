@@ -110,7 +110,8 @@ class LargeFileRows(unittest.TestCase):
         with mock.patch.object(gui.scan, "cached_rows", return_value=[]), \
              mock.patch.object(gui.scan, "find_duplicates", return_value=[(1, [a, b])]), \
              mock.patch.object(gui.scan, "find_folder_duplicates", return_value=[(1, [a, b], a)]), \
-             mock.patch.object(gui.scan, "keeper", return_value=a):
+             mock.patch.object(gui.scan, "keeper", return_value=a), \
+             mock.patch.object(gui.scan, "remember_duplicates"):      # ห้ามเขียนผลปลอมลงผลสแกนจริง
             self.assert_rows_explained(self.post("/api/duplicates")["items"])
             self.assert_rows_explained(self.post("/api/folder_duplicates")["items"])
 
