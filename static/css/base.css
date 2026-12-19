@@ -118,7 +118,9 @@ pre.out { white-space: pre-wrap; word-break: break-word; font: 12px/1.5 ui-monos
 .log-item .name small { display: block; color: var(--muted); font-size: 12px; word-break: break-all; }
 .log-item .log-state { font-size: 12px; font-weight: 600; color: var(--muted); }
 .log-item.in_trash .log-state { color: var(--ok); }
-.log-item.back .log-state { color: var(--accent); }
+.log-item.back .log-state, .log-item.restored .log-state { color: var(--accent); }
+.log-actions { display: inline-flex; gap: 6px; }
+.log-batch h3 .btn { margin-left: 8px; padding: 4px 10px; font-size: 12px; }
 
 /* ---------- แผนคืนพื้นที่ ---------- */
 .plan-goal { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }

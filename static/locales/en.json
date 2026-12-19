@@ -279,6 +279,7 @@
   "cli.brew_failed": "Update failed (code {code})",
 
   "trash_log.write_failed": "Moved to the Trash, but the history could not be saved: {error}",
+  "trash_log.restore_write_failed": "Restored, but the history could not be saved: {error}",
   "safety.refused": "Refused: {path} (outside your home folder, does not exist, or on the never-delete list)",
   "trash.failed": "Could not move to Trash: {error}",
 
@@ -291,6 +292,7 @@
   "api.reveal.not_allowed": "Cannot open: outside your home folder or does not exist",
   "api.trash.personal_unconfirmed": "{n} items are personal data and need an extra confirmation before moving to the Trash",
   "api.plan.bad_target": "The target must be a number",
+  "api.restore.none_selected": "No items selected to restore",
   "api.trash.none_selected": "No items selected",
   "api.trash.done": "Moved to Trash",
 
@@ -383,5 +385,28 @@
   "trash_log.sub": "What this app moved to the Trash, with where each item is now",
   "trash_log.loading": "Reading the history…",
   "trash_log.total": "Moved to the Trash so far: {total}",
-  "trash_log.note": "Space is freed only when the Trash is emptied. This page is view-only; to restore an item, click \"Show in Finder\" and drag it back"
+  "trash_log.note": "Space is freed only when the Trash is emptied. Click \"Restore\" to put an item back where it was",
+  "cli.ids_only_restore": "ids can only be given to the restore mode",
+  "cli.help_ids": "For the restore mode: batch or item ids from trash-log",
+  "restore.none": "No items match those ids. See the ids with trash-log",
+  "restore.header": "== Will restore {n} items to where they were ==",
+  "restore.header.one": "== Will restore {n} item to where it was ==",
+  "restore.dry_run": "[dry-run] Nothing was moved. Add --yes to restore for real.",
+  "restore.rescan": "Scan again to see the restored items in the scan results",
+  "restore.status.restored": "Restored",
+  "restore.status.missing_in_trash": "No longer in the Trash",
+  "restore.status.destination_exists": "Something is already there",
+  "restore.status.refused": "Refused (failed a safety check)",
+  "restore.status.failed": "Could not restore",
+  "trash_log.state.restored": "Restored",
+  "restore.btn": "Restore",
+  "restore.btn_all": "Restore all ({n})",
+  "restore.confirm": "Move {n} items ({size}) from the Trash back to where they were?\n\nAn item whose original place is already taken is skipped, never overwritten.",
+  "restore.confirm.one": "Move {n} item ({size}) from the Trash back to where it was?\n\nIf its original place is already taken it is skipped, never overwritten.",
+  "restore.busy": "Restoring {n} items…",
+  "restore.busy.one": "Restoring {n} item…",
+  "restore.done_title": "Restored",
+  "restore.done": "Restored {n} items to where they were",
+  "restore.done.one": "Restored {n} item to where it was",
+  "restore.failed_title": "Could not restore"
 }

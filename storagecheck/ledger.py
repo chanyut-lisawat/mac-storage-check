@@ -81,8 +81,38 @@ def record(source, items):
         _save(data)
 
 
+def items_for(ids):
+    """[(id ที่ขอ, รายการ)] id เป็นได้ทั้ง id ของกลุ่ม (ได้ทุกรายการในกลุ่ม) และ id ของรายการ ไม่รู้จักได้ None"""
+    with _lock:
+        data = _load()
+    by_batch = {b["id"]: b["items"] for b in data["batches"]}
+    by_item = {i["id"]: i for b in data["batches"] for i in b["items"]}
+    out = []
+    for rid in ids:
+        if rid in by_batch:
+            out += [(rid, i) for i in by_batch[rid]]
+        else:
+            out.append((rid, by_item.get(rid)))
+    return out
+
+
+def mark_restored(item_ids):
+    """บันทึกว่ารายการเหล่านี้ถูกย้ายกลับที่เดิมแล้ว"""
+    done = set(item_ids)
+    with _lock:
+        data = _load()
+        for b in data["batches"]:
+            for i in b["items"]:
+                if i["id"] in done:
+                    i["status"] = "restored"
+        _save(data)
+
+
 def _state(item):
-    """สถานะสด: in_trash (ยังอยู่ในถังขยะ), back (อยู่ที่เดิมแล้ว เช่นใช้ Put Back) หรือ gone (ไม่พบในถังขยะแล้ว)"""
+    """สถานะสด: restored (ย้ายกลับด้วยโปรแกรมนี้), in_trash (ยังอยู่ในถังขยะ),
+    back (อยู่ที่เดิมแล้ว เช่นใช้ Put Back) หรือ gone (ไม่พบในถังขยะแล้ว)"""
+    if item.get("status") == "restored":
+        return "restored"
     if os.path.lexists(item["trashed"]):
         return "in_trash"
     if os.path.lexists(item["original"]):
@@ -121,4 +151,24 @@ def mode_trash_log():
         for i in b["items"]:
             state = tr(f"trash_log.state.{i['state']}")
             print(f"  {state:18} {gb(i['size'])}  {i['original']}")
+
+
+def mode_restore(ids, apply):
+    """คำสั่ง CLI restore <id>...: ไม่ใส่ --yes แสดงว่าจะย้ายอะไรกลับไปที่ไหนเท่านั้น"""
+    from .safety import restore     # safety import ledger อยู่แล้ว นำเข้าตอนเรียกเพื่อไม่ให้วนกัน
+
+    found = items_for(ids)
+    if not ids or not any(i for _, i in found):
+        print(tr("restore.none"))
+        return
+    if not apply:
+        print("\n" + tr("restore.header", n=sum(1 for _, i in found if i)))
+        for rid, i in found:
+            print(f"  {i['original']}" if i else f"  {rid}: {tr('restore.status.refused')}")
+        print("\n" + tr("restore.dry_run"))
+        return
+    originals = {i["id"]: i["original"] for _, i in found if i}
+    for item_id, status in restore(ids).items():
+        print(f"  {tr(f'restore.status.{status}'):24} {originals.get(item_id, item_id)}")
+    print("\n" + tr("restore.rescan"))
 

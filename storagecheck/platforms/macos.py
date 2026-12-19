@@ -1,5 +1,6 @@
 """ส่วนของ macOS: ถังขยะผ่าน Finder, เปิดใน Finder, ขนาดที่ใช้จริงบนดิสก์, ป้ายประเภท และแอปที่ติดตั้งอยู่"""
 
+import ctypes
 import os
 import plistlib
 import subprocess
@@ -78,6 +79,9 @@ def reveal(path):
     subprocess.run(["open", "-R", path], check=False)
 
 
+# ถังขยะของผู้ใช้บนดิสก์หลัก (ต้นทางที่อนุญาตตอนย้ายกลับ)
+TRASH_DIRS = (str(Path.home() / ".Trash"),)
+
 # ที่ที่แอปติดตั้งอยู่ ดูชั้นบนสุดและโฟลเดอร์ย่อยหนึ่งชั้น (เช่น Utilities)
 APP_DIRS = (Path("/Applications"), Path.home() / "Applications")
 
@@ -96,3 +100,18 @@ def bundle_ids(folders):
                 if isinstance(bid, str):
                     ids.add(bid)
     return ids
+
+
+_libc = ctypes.CDLL(None, use_errno=True)
+RENAME_EXCL = 0x4       # จาก <stdio.h>: ล้มเหลวด้วย EEXIST ถ้าปลายทางมีอยู่แล้ว
+
+
+def rename_excl(src, dst):
+    """rename ที่ไม่เขียนทับ: ตรวจและย้ายในคำสั่งเดียวของระบบ จึงไม่มีช่วงที่ไฟล์อื่นโผล่มาแทรกได้
+
+    ปลายทางมีอยู่แล้ว (รวมโฟลเดอร์ว่าง) โยน FileExistsError
+    """
+    if _libc.renamex_np(os.fsencode(src), os.fsencode(dst), RENAME_EXCL) != 0:
+        err = ctypes.get_errno()
+        raise OSError(err, os.strerror(err), dst)
+

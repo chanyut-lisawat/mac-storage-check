@@ -6,6 +6,6 @@ from ..i18n import tr
 
 
 if sys.platform == "darwin":
-    from .macos import APP_DIRS, CACHE, NEVER, bundle_ids, disk_bytes, is_link, is_link_path, reveal, trash
+    from .macos import APP_DIRS, CACHE, NEVER, TRASH_DIRS, bundle_ids, disk_bytes, rename_excl, is_link, is_link_path, reveal, trash
 else:
     raise RuntimeError(tr("cli.unsupported_platform", name=sys.platform))

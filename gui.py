@@ -317,6 +317,16 @@ def api_trash_log(_body):
     return {"batches": ledger.batches(), "reclaimed_total": ledger.reclaimed_total()}
 
 
+def api_restore(body):
+    """ย้ายรายการจากประวัติกลับที่เดิม ids เป็น id ของกลุ่มหรือของรายการ คืนผลรายตัว"""
+    ids = body.get("ids")
+    if not isinstance(ids, list) or not ids or not all(isinstance(i, str) for i in ids):
+        return fail("api.restore.none_selected")
+    results, output = capture_result(scan.restore, ids)
+    scan.clear_index()      # รายการที่กลับมาต้องถูกนับในการเรียกดูโฟลเดอร์ครั้งถัดไป
+    return {"results": results, "restored": sum(s == "restored" for s in results.values()), "output": output}
+
+
 def api_trash(body):
     paths = body.get("paths") or []
     if not paths:
@@ -351,6 +361,7 @@ ROUTES = {
     "/api/health_updates": api_health_updates,
     "/api/trash": api_trash,
     "/api/trash_log": api_trash_log,
+    "/api/restore": api_restore,
     "/api/reveal": api_reveal,
     "/api/duplicates": api_duplicates,
     "/api/children": api_children,

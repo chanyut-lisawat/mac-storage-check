@@ -74,6 +74,20 @@ class TrashLogApi(unittest.TestCase):
             self.post("/api/trash", {"paths": [path], "source": "<script>"})
             self.assertEqual(move.call_args.args[1], "unknown")
 
+    def test_restore_returns_each_result_and_clears_the_index(self):
+        with mock.patch.object(gui.scan, "restore", return_value={"b-0": "restored", "b-1": "destination_exists"}) as rs, \
+                mock.patch.object(gui.scan, "clear_index") as clear:
+            r = self.post("/api/restore", {"ids": ["b"]})
+        rs.assert_called_once_with(["b"])
+        clear.assert_called_once()
+        self.assertEqual(r["results"], {"b-0": "restored", "b-1": "destination_exists"})
+        self.assertEqual(r["restored"], 1)
+
+    def test_restore_needs_a_list_of_ids(self):
+        for bad in (None, "b", [1], []):
+            r = self.post("/api/restore", {"ids": bad})
+            self.assertEqual(r["code"], "api.restore.none_selected", bad)
+
     def test_snapshot_delete_is_recorded_as_snapshot(self):
         with mock.patch.object(gui.scan, "list_snapshots", return_value=[{"name": "s.json"}]), \
                 mock.patch.object(gui.scan, "move_to_trash", return_value=True) as move:

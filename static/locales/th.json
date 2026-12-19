@@ -259,6 +259,7 @@
   "cli.brew_failed": "อัปเดตไม่สำเร็จ (รหัส {code})",
 
   "trash_log.write_failed": "ย้ายไปถังขยะแล้ว แต่บันทึกประวัติไม่ได้: {error}",
+  "trash_log.restore_write_failed": "ย้ายกลับแล้ว แต่บันทึกประวัติไม่ได้: {error}",
   "safety.refused": "ปฏิเสธ: {path} (อยู่นอก home, ไม่มีอยู่จริง หรืออยู่ในรายการห้ามลบ)",
   "trash.failed": "ย้ายไปถังขยะไม่สำเร็จ: {error}",
 
@@ -271,6 +272,7 @@
   "api.reveal.not_allowed": "เปิดไม่ได้: ไม่อยู่ใน home หรือไม่มีอยู่จริง",
   "api.trash.personal_unconfirmed": "มี {n} รายการที่เป็นข้อมูลส่วนตัว ต้องยืนยันเพิ่มก่อนย้ายไปถังขยะ",
   "api.plan.bad_target": "เป้าหมายต้องเป็นตัวเลข",
+  "api.restore.none_selected": "ไม่ได้เลือกรายการที่จะย้ายกลับ",
   "api.trash.none_selected": "ไม่ได้เลือกรายการ",
   "api.trash.done": "ย้ายไปถังขยะแล้ว",
 
@@ -361,5 +363,24 @@
   "trash_log.sub": "รายการที่โปรแกรมนี้ย้ายไปถังขยะ พร้อมสถานะตอนนี้",
   "trash_log.loading": "กำลังอ่านประวัติ…",
   "trash_log.total": "ย้ายไปถังขยะไปแล้วรวม {total}",
-  "trash_log.note": "พื้นที่จะว่างจริงเมื่อล้างถังขยะ หน้านี้ดูอย่างเดียว ถ้าต้องการกู้คืน กด \"เปิดใน Finder\" แล้วลากกลับไปที่เดิม"
+  "trash_log.note": "พื้นที่จะว่างจริงเมื่อล้างถังขยะ กด \"ย้ายกลับ\" เพื่อกู้คืนไปที่เดิม",
+  "cli.ids_only_restore": "id ใช้ได้กับโหมด restore เท่านั้น",
+  "cli.help_ids": "สำหรับโหมด restore: id ของกลุ่มหรือรายการจาก trash-log",
+  "restore.none": "ไม่พบรายการตาม id ที่ให้มา ดู id ได้จาก trash-log",
+  "restore.header": "== จะย้ายกลับ {n} รายการไปที่เดิม ==",
+  "restore.dry_run": "[dry-run] ยังไม่ได้ย้ายอะไร ใส่ --yes เพื่อย้ายกลับจริง",
+  "restore.rescan": "สแกนใหม่เพื่อให้รายการที่ย้ายกลับแสดงในผลสแกน",
+  "restore.status.restored": "ย้ายกลับแล้ว",
+  "restore.status.missing_in_trash": "ไม่พบในถังขยะแล้ว",
+  "restore.status.destination_exists": "ที่เดิมมีไฟล์อยู่แล้ว",
+  "restore.status.refused": "ปฏิเสธ (ไม่ผ่านด่านตรวจ)",
+  "restore.status.failed": "ย้ายกลับไม่สำเร็จ",
+  "trash_log.state.restored": "ย้ายกลับแล้ว",
+  "restore.btn": "ย้ายกลับ",
+  "restore.btn_all": "ย้ายกลับทั้งกลุ่ม ({n})",
+  "restore.confirm": "ย้าย {n} รายการ ({size}) จากถังขยะกลับไปที่เดิม?\n\nถ้าที่เดิมมีไฟล์อยู่แล้ว รายการนั้นจะไม่ถูกย้ายและไม่เขียนทับ",
+  "restore.busy": "กำลังย้ายกลับ {n} รายการ…",
+  "restore.done_title": "ย้ายกลับแล้ว",
+  "restore.done": "ย้ายกลับไปที่เดิมแล้ว {n} รายการ",
+  "restore.failed_title": "ย้ายกลับไม่สำเร็จ"
 }

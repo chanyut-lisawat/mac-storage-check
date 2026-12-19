@@ -9,7 +9,7 @@ from pathlib import PurePath
 from .config import BASE, HOME
 from .i18n import DEFAULT_LANG, get_lang, tr
 from . import ledger
-from .platforms import APP_DIRS, CACHE, NEVER, bundle_ids, disk_bytes, trash
+from .platforms import APP_DIRS, CACHE, NEVER, TRASH_DIRS, bundle_ids, disk_bytes, rename_excl, trash
 from .walk import dir_size
 
 
@@ -169,9 +169,19 @@ def in_home(path):
     if not path:
         return False
     home = os.path.realpath(HOME)
-    full = os.path.abspath(path)
-    target = os.path.join(os.path.realpath(os.path.dirname(full)), os.path.basename(full))
+    target = _resolved(path)
     return target != home and target.startswith(home + os.sep)
+
+
+def _resolved(path):
+    """path ที่ resolve symlink ของโฟลเดอร์แม่แล้ว แต่ไม่ตามตัวรายการเอง (ใช้ร่วมกันทุกด่านที่เทียบ path)"""
+    full = os.path.abspath(path)
+    return os.path.join(os.path.realpath(os.path.dirname(full)), os.path.basename(full))
+
+
+def _forbidden(path):
+    """ห้ามแตะ: ตรวจรายการห้ามลบทั้ง path ที่ให้มาและ path จริง (กัน symlink ที่ชี้เข้าไปในโฟลเดอร์ห้ามลบ)"""
+    return is_never(path) or is_never(_resolved(path))
 
 
 def _measure(path):
@@ -192,7 +202,7 @@ def move_to_trash(paths, source="unknown"):
     if not paths:
         return True
     for p in paths:
-        if not in_home(p) or is_never(p) or not os.path.lexists(p):
+        if not in_home(p) or _forbidden(p) or not os.path.lexists(p):
             print(tr("safety.refused", path=p))
             return False
     measured = [_measure(p) for p in paths]
@@ -200,8 +210,64 @@ def move_to_trash(paths, source="unknown"):
     if moved is None:
         return False
     try:
-        ledger.record(source, [{"original": p, "trashed": t, "size": size, "kind": kind}
+        ledger.record(source, [{"original": p, "trashed": t, "size": size, "kind": kind, "ino": _inode(t)}
                                for p, t, (kind, size) in zip(paths, moved, measured)])
     except Exception as e:      # ประวัติเป็นของเสริม ห้ามทำให้การลบที่สำเร็จแล้วกลายเป็นล้มเหลว
         print(tr("trash_log.write_failed", error=e))
     return True
+
+
+def _inode(path):
+    """inode ของรายการในถังขยะ (rename ไม่เปลี่ยน inode) ใช้ยืนยันตอนย้ายกลับว่ายังเป็นรายการเดิม"""
+    try:
+        return os.lstat(path).st_ino
+    except OSError:
+        return None
+
+
+def _in_trash(path):
+    """path เป็นรายการในถังขยะของผู้ใช้จริง (ไม่ใช่ตัวถังขยะเอง และโฟลเดอร์แม่ไม่ใช่ symlink ที่ชี้ออกไป)"""
+    real = _resolved(path)
+    return any(real.startswith(os.path.realpath(t) + os.sep) for t in TRASH_DIRS)
+
+
+def _restore_one(item):
+    src, dst = item["trashed"], item["original"]
+    if not in_home(dst) or _forbidden(dst) or not _in_trash(src):
+        return "refused"
+    if item.get("status") == "restored" or not os.path.lexists(src):
+        return "missing_in_trash"
+    if item.get("ino") is not None and _inode(src) != item["ino"]:
+        return "missing_in_trash"       # ชื่อในถังขยะเดียวกัน แต่เป็นรายการอื่นที่ถูกย้ายไปทีหลัง
+    if os.path.lexists(dst):
+        return "destination_exists"     # ห้ามเขียนทับและห้ามตั้งชื่อใหม่
+    try:
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        rename_excl(src, dst)           # ไม่เขียนทับแม้มีไฟล์โผล่มาหลังตรวจ (ไม่ต้องใช้ Full Disk Access ตาม #1)
+    except FileExistsError:
+        return "destination_exists"
+    except OSError:
+        return "failed"
+    return "restored"
+
+
+def restore(ids):
+    """ย้ายรายการจากประวัติกลับที่เดิม ids เป็น id ของกลุ่มหรือของรายการ
+
+    คืน {id ของรายการ: restored | missing_in_trash | destination_exists | refused | failed}
+    รายการที่ล้มเหลวไม่ขวางรายการอื่น id ที่ไม่รู้จักได้ refused
+    """
+    results, done = {}, []
+    for rid, item in ledger.items_for(ids):
+        if item is None:
+            results[rid] = "refused"
+            continue
+        results[item["id"]] = status = _restore_one(item)
+        if status == "restored":
+            done.append(item["id"])
+    if done:
+        try:
+            ledger.mark_restored(done)
+        except Exception as e:      # ย้ายกลับสำเร็จแล้ว ประวัติเขียนไม่ได้แค่เตือน
+            print(tr("trash_log.restore_write_failed", error=e))
+    return results
