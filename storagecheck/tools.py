@@ -1,22 +1,57 @@
 """เครื่องมือนักพัฒนา: Docker, Homebrew, conda, pnpm"""
 
 import os
+import re
 import shutil
 import subprocess
 
 from .i18n import tr
 
 
-TOOLS = [
-    # (คีย์ชื่อในพจนานุกรม, คำสั่งที่ต้องมี, คำสั่งทำความสะอาด, คำสั่งแสดงข้อมูล หรือ None)
-    ("cli.tool.docker_build", "docker", ["docker", "builder", "prune", "-f"], ["docker", "system", "df"]),
-    ("cli.tool.docker_dangling", "docker", ["docker", "image", "prune", "-f"], None),
-    ("cli.tool.brew_cache", "brew", ["brew", "cleanup", "-s"], ["brew", "cleanup", "-n"]),
-    ("cli.tool.conda", "conda", ["conda", "clean", "--all", "-y"], None),
-    ("cli.tool.pnpm", "pnpm", ["pnpm", "store", "prune"], None),
-    ("cli.tool.npm", "npm", ["npm", "cache", "clean", "--force"], None),
+_SIZE = r"(\d+(?:\.\d+)?)\s*([kKMGT]?i?B|bytes)\b"
+_POWER = {"B": 0, "BYTES": 0, "KB": 1, "MB": 2, "GB": 3, "TB": 4}
+
+
+def _to_bytes(num, unit, base):
+    return int(float(num) * base ** _POWER[unit.upper().replace("I", "")])
+
+
+def _brew_would_free(out):
+    """บรรทัด "would free approximately 1.2GB" ของ brew cleanup -n -s (Homebrew ใช้ฐาน 1024)
+
+    ไม่มีอะไรให้ล้าง brew ไม่พิมพ์อะไรเลย จึงเป็น 0 ผลแบบอื่นที่อ่านไม่ออกเป็น None
+    """
+    if not out.strip():
+        return 0
+    m = re.search(r"free approximately " + _SIZE, out)
+    return _to_bytes(*m.groups(), 1024) if m else None
+
+
+def _pip_cache_size(out):
+    """รวมทุกบรรทัด "... size: 1.5 GB" ของ pip cache info (pip ใช้ฐาน 1000)"""
+    sizes = re.findall(r"size:\s*" + _SIZE, out)
+    return sum(_to_bytes(n, u, 1000) for n, u in sizes) if sizes else None
+
+
+# คำสั่งล้าง cache ของเครื่องมือนักพัฒนา (ย้อนกลับไม่ได้ จึงไม่ย้ายไปถังขยะ) ไม่มีคำสั่งใดแตะ Docker volume
+# info: คำสั่งแสดงข้อมูลสำหรับ CLI tools, estimate: (คำสั่ง dry-run ของคำสั่งล้างเดียวกัน, ตัวอ่านขนาด) สำหรับแผน
+# ไม่มี estimate คือไม่ทราบขนาด เช่น Docker: docker system df นับ build cache ทั้งหมดที่ไม่ได้ใช้
+# แต่ builder prune -f ลบเฉพาะส่วนที่ไม่มีอะไรอ้างถึง ตัวเลขจึงสูงเกินจริงและห้ามนับเข้าเป้า
+CLEANERS = [
+    {"id": "docker_build", "label": "cli.tool.docker_build", "binary": "docker",
+     "clean": ["docker", "builder", "prune", "-f"], "info": ["docker", "system", "df"]},
+    {"id": "docker_dangling", "label": "cli.tool.docker_dangling", "binary": "docker",
+     "clean": ["docker", "image", "prune", "-f"]},
+    {"id": "brew_cache", "label": "cli.tool.brew_cache", "binary": "brew",
+     "clean": ["brew", "cleanup", "-s"], "info": ["brew", "cleanup", "-n"],
+     "estimate": (["brew", "cleanup", "-n", "-s"], _brew_would_free)},
+    {"id": "conda", "label": "cli.tool.conda", "binary": "conda", "clean": ["conda", "clean", "--all", "-y"]},
+    {"id": "pnpm", "label": "cli.tool.pnpm", "binary": "pnpm", "clean": ["pnpm", "store", "prune"]},
+    {"id": "npm", "label": "cli.tool.npm", "binary": "npm", "clean": ["npm", "cache", "clean", "--force"]},
     # ใช้ pip ของระบบโดยตรง เพราะ PATH อาจชี้ไปที่ venv ของโปรเจกต์
-    ("cli.tool.pip", "/opt/homebrew/bin/pip3", ["pip3", "cache", "purge"], ["pip3", "cache", "info"]),
+    {"id": "pip", "label": "cli.tool.pip", "binary": "/opt/homebrew/bin/pip3",
+     "clean": ["pip3", "cache", "purge"], "info": ["pip3", "cache", "info"],
+     "estimate": (["pip3", "cache", "info"], _pip_cache_size)},
 ]
 
 
@@ -51,8 +86,63 @@ def run_cmd(cmd, timeout=None, stdout_only=False):
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
+def _with_exe(exe, cmd):
+    return [exe] + cmd[1:]
+
+
+def _docker_up(exe):
+    code, _ = run_cmd([exe, "info"], timeout=TOOL_INFO_TIMEOUT)
+    return code == 0
+
+
+def plan_cleaners():
+    """คำสั่งล้าง cache ที่ใช้ได้ในเครื่องนี้ สำหรับส่วนแยกในแผน: {id, label, command, bytes}
+
+    bytes มาจากคำสั่งแสดงข้อมูลเท่านั้น ประเมินไม่ได้เป็น None ไม่เรียกคำสั่งล้างใด ๆ
+    Docker ที่ไม่ได้เปิดอยู่ไม่แสดง
+    """
+    out, docker = [], {}
+    for t in CLEANERS:
+        exe = find_binary(t["binary"])
+        if not exe:
+            continue
+        if t["binary"] == "docker":
+            if exe not in docker:
+                docker[exe] = _docker_up(exe)
+            if not docker[exe]:
+                continue
+        size = None
+        if "estimate" in t:
+            cmd, parse = t["estimate"]
+            code, text = run_cmd(_with_exe(exe, cmd), timeout=TOOL_INFO_TIMEOUT)
+            size = parse(text) if code == 0 else None
+        out.append({"id": t["id"], "label": tr(t["label"]),
+                    "command": " ".join(_with_exe(exe, t["clean"])), "bytes": size})
+    return out
+
+
+def run_cleaners(ids):
+    """รันคำสั่งล้างตาม id ที่ผู้ใช้เลือกเท่านั้น คืน [{id, ok, output}] ตามลำดับที่ขอ (id ซ้ำรันครั้งเดียว)"""
+    by_id = {t["id"]: t for t in CLEANERS}
+    results = []
+    for tid in dict.fromkeys(ids):
+        t = by_id.get(tid)
+        if t is None:
+            results.append({"id": tid, "ok": False, "output": tr("plan.tools.unknown")})
+            continue
+        exe = find_binary(t["binary"])
+        if not exe:
+            results.append({"id": tid, "ok": False, "output": tr("cli.tool_not_found", name=t["binary"])})
+            continue
+        code, text = run_cmd(_with_exe(exe, t["clean"]), timeout=TOOL_CLEAN_TIMEOUT)
+        results.append({"id": tid, "ok": code == 0,
+                        "output": text[-800:] if text else tr("cli.tool_no_output")})
+    return results
+
+
 def mode_tools(apply):
-    for label, binary, clean_cmd, info_cmd in TOOLS:
+    for t in CLEANERS:
+        label, binary, clean_cmd, info_cmd = t["label"], t["binary"], t["clean"], t.get("info")
         print(f"\n== {tr(label)} ==")
         exe = find_binary(binary)
         if not exe:

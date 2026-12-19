@@ -139,6 +139,7 @@ pre.out { white-space: pre-wrap; word-break: break-word; font: 12px/1.5 ui-monos
 .plan-item.picked { color: var(--text); }
 .plan-item .plan-mark { color: var(--ok); font-weight: 700; }
 .plan-item .plan-pick, .plan-step h3 input { margin: 2px 0 0; accent-color: var(--accent); }
+.plan-tools .risk { font-size: 12px; }
 .plan-step h3 label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .plan-apply { position: sticky; bottom: 0; padding: 12px 0; background: var(--card); }
 .plan-item .name small { display: block; color: var(--muted); font-size: 12px; word-break: break-all; }

@@ -22,7 +22,7 @@ THAI = re.compile(r"[฀-๿]")
 THAI_ALLOWED = {STATIC / "js" / "i18n.js"}
 # ชื่อคีย์ที่ประกอบตอนทำงาน (kind.<รหัส>, category.<รหัส>, settings.field.<ชื่อ>) ไม่มีให้ค้นหาเป็นสตริงตรง ๆ
 DYNAMIC_PREFIXES = ("kind.", "category.", "risk.", "plan.source.", "plan.unchecked.", "trash_log.source.", "trash_log.state.", "restore.status.", "plan.skip.", "settings.field.", "health.status.", "health.name.")
-# คีย์ที่ฝั่ง Python อ้างถึงโดยไม่ได้เรียก tr("...") ตรง ๆ เช่นเก็บชื่อคีย์ไว้ในตาราง TOOLS
+# คีย์ที่ฝั่ง Python อ้างถึงโดยไม่ได้เรียก tr("...") ตรง ๆ เช่นเก็บชื่อคีย์ไว้ในตาราง CLEANERS
 PY_KEY_PREFIXES = ("cli.", "report.", "category.", "safety.", "api.", "trash.", "error.", "health.")
 
 

@@ -252,6 +252,21 @@ def api_tools(body):
     return {"output": capture(scan.mode_tools, bool(body.get("apply")))}
 
 
+def api_plan_tools(_body):
+    """คำสั่งล้าง cache ที่ใช้ได้ พร้อมขนาดที่ประเมินได้ สำหรับส่วนแยกในแผน (เรียกแค่คำสั่งแสดงข้อมูล)"""
+    return {"tools": scan.plan_cleaners()}
+
+
+def api_plan_tools_run(body):
+    """รันคำสั่งล้าง cache ที่ผู้ใช้เลือกและยืนยันแยกแล้ว ย้อนกลับไม่ได้ คืนผลของแต่ละคำสั่ง"""
+    ids = body.get("ids")
+    if not isinstance(ids, list) or not ids or not all(isinstance(i, str) for i in ids):
+        return fail("api.plan_tools.none_selected")
+    if body.get("confirm") is not True:      # หน้าเว็บส่งมาหลังผู้ใช้ยืนยันแยกเท่านั้น
+        return fail("api.plan_tools.unconfirmed")
+    return {"results": scan.run_cleaners(ids)}
+
+
 def api_brew_upgrade(body):
     """แพ็กเกจ Homebrew ที่ล้าสมัย หรืออัปเดตเมื่อส่ง apply: true (ไม่ล็อกเซิร์ฟเวอร์ระหว่างรอ)"""
     text, count = scan.brew_upgrade(bool(body.get("apply")))
@@ -384,6 +399,8 @@ ROUTES = {
     "/api/last": api_last,
     "/api/plan": api_plan,
     "/api/plan_apply": api_plan_apply,
+    "/api/plan_tools": api_plan_tools,
+    "/api/plan_tools_run": api_plan_tools_run,
     "/api/settings": api_settings,
     "/api/exclude": api_exclude,
     "/api/report": api_report,
