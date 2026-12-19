@@ -16,7 +16,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from storagecheck import safety
+from storagecheck import ledger, safety
 
 
 class Classify(unittest.TestCase):
@@ -44,7 +44,8 @@ class MoveToTrash(unittest.TestCase):
         self.inside_file = self._touch(self.home, "docs", "a.txt")
         self.outside_file = self._touch(self.outside, "b.txt")
         patches = [mock.patch.object(safety, "HOME", Path(self.home)),
-                   mock.patch.object(safety, "trash", return_value=True)]
+                   mock.patch.object(safety, "trash", side_effect=lambda paths: [p + ".trashed" for p in paths]),
+                   mock.patch.object(ledger, "LOG_FILE", Path(root, "trash_log.json"))]     # ห้ามเขียนประวัติจริง
         for p in patches:
             p.start()
             self.addCleanup(p.stop)

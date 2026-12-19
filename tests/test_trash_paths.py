@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from fake_trash import FakeTrash
-from storagecheck import safety
+from storagecheck import ledger, safety
 from storagecheck.platforms import macos
 
 
@@ -52,7 +52,8 @@ class WithFakeTrash(unittest.TestCase):
         os.makedirs(os.path.join(self.home, "b"))
         os.makedirs(self.bin)
         self.fake = FakeTrash(self.bin)
-        for p in (mock.patch.object(safety, "HOME", Path(self.home)), mock.patch.object(safety, "trash", self.fake)):
+        for p in (mock.patch.object(safety, "HOME", Path(self.home)), mock.patch.object(safety, "trash", self.fake),
+                  mock.patch.object(ledger, "LOG_FILE", Path(root, "trash_log.json"))):     # ห้ามเขียนประวัติจริง
             p.start()
             self.addCleanup(p.stop)
 

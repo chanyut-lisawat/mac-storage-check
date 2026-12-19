@@ -10,6 +10,7 @@ from .duplicates import mode_duplicates, mode_folder_duplicates
 from .health import mode_health
 from .history import mode_diff, mode_report
 from .i18n import LANGS, set_lang, tr
+from .ledger import mode_trash_log
 from .safety import describe
 from .tools import mode_brew_upgrade, mode_tools
 from .util import gb
@@ -45,7 +46,7 @@ def main():
         nargs="?",
         default="scan",
         choices=["scan", "report", "diff", "tools", "brew-upgrade", "clean-cache", "interactive", "duplicates",
-                 "folder-duplicates", "health"],
+                 "folder-duplicates", "health", "trash-log"],
     )
     ap.add_argument("--yes", action="store_true", help=tr("cli.help_yes"))
     ap.add_argument("--updates", action="store_true", help=tr("cli.help_updates"))
@@ -72,3 +73,5 @@ def main():
         mode_folder_duplicates(args.yes)
     elif args.mode == "health":
         mode_health(args.updates)
+    elif args.mode == "trash-log":
+        mode_trash_log()

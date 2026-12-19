@@ -38,7 +38,7 @@ def mode_clean_cache(apply):
         return
     if not items:
         return
-    ok = move_to_trash([str(p) for _, p in items])
+    ok = move_to_trash([str(p) for _, p in items], "cli")
     if ok:
         print("\n" + tr("cli.cleanup_moved", n=len(items), total=gb(total).strip()))
 
@@ -73,5 +73,5 @@ def mode_interactive():
     if input(tr("cli.pick_confirm")).strip().lower() != "y":
         print(tr("cli.cancelled"))
         return
-    if move_to_trash([p for _, p in chosen]):
+    if move_to_trash([p for _, p in chosen], "cli"):
         print(tr("cli.pick_moved"))

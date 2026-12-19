@@ -258,6 +258,7 @@
   "cli.brew_updated": "อัปเดตสำเร็จ",
   "cli.brew_failed": "อัปเดตไม่สำเร็จ (รหัส {code})",
 
+  "trash_log.write_failed": "ย้ายไปถังขยะแล้ว แต่บันทึกประวัติไม่ได้: {error}",
   "safety.refused": "ปฏิเสธ: {path} (อยู่นอก home, ไม่มีอยู่จริง หรืออยู่ในรายการห้ามลบ)",
   "trash.failed": "ย้ายไปถังขยะไม่สำเร็จ: {error}",
 
@@ -339,5 +340,26 @@
   "plan.unchecked": "แผนนี้ยังไม่รวม{what} เพราะยังไม่ได้ค้นหา กดค้นหาจากการ์ดของรายการนั้นก่อน แล้วจัดแผนใหม่",
   "plan.unchecked.duplicates": "ไฟล์ซ้ำ",
   "plan.unchecked.folder_duplicates": "โฟลเดอร์ซ้ำ",
-  "plan.and": "และ"
+  "plan.and": "และ",
+
+  "trash_log.none": "ยังไม่มีประวัติการย้ายไปถังขยะ",
+  "trash_log.header": "== ย้ายไปถังขยะไปแล้ว {n} ครั้ง รวม {total} ==",
+  "trash_log.items": "{n} รายการ",
+  "trash_log.source.cache": "cache",
+  "trash_log.source.large": "ไฟล์ใหญ่",
+  "trash_log.source.duplicate": "ไฟล์ซ้ำ",
+  "trash_log.source.folder_duplicate": "โฟลเดอร์ซ้ำ",
+  "trash_log.source.snapshot": "snapshot",
+  "trash_log.source.cli": "คำสั่ง CLI",
+  "trash_log.source.unknown": "ไม่ระบุ",
+  "trash_log.state.in_trash": "อยู่ในถังขยะ",
+  "trash_log.state.back": "อยู่ที่เดิมแล้ว",
+  "trash_log.state.gone": "ไม่พบในถังขยะแล้ว",
+  "more.trash_log": "ประวัติการย้ายไปถังขยะ",
+  "trash_log.btn": "ย้ายไปถังขยะล่าสุด",
+  "trash_log.title": "ย้ายไปถังขยะล่าสุด",
+  "trash_log.sub": "รายการที่โปรแกรมนี้ย้ายไปถังขยะ พร้อมสถานะตอนนี้",
+  "trash_log.loading": "กำลังอ่านประวัติ…",
+  "trash_log.total": "ย้ายไปถังขยะไปแล้วรวม {total}",
+  "trash_log.note": "พื้นที่จะว่างจริงเมื่อล้างถังขยะ หน้านี้ดูอย่างเดียว ถ้าต้องการกู้คืน กด \"เปิดใน Finder\" แล้วลากกลับไปที่เดิม"
 }

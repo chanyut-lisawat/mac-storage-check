@@ -278,6 +278,7 @@
   "cli.brew_updated": "Update succeeded",
   "cli.brew_failed": "Update failed (code {code})",
 
+  "trash_log.write_failed": "Moved to the Trash, but the history could not be saved: {error}",
   "safety.refused": "Refused: {path} (outside your home folder, does not exist, or on the never-delete list)",
   "trash.failed": "Could not move to Trash: {error}",
 
@@ -359,5 +360,28 @@
   "plan.unchecked": "This plan does not include {what} yet because they have not been searched. Search from their card, then make the plan again",
   "plan.unchecked.duplicates": "duplicate files",
   "plan.unchecked.folder_duplicates": "duplicate folders",
-  "plan.and": " and "
+  "plan.and": " and ",
+
+  "trash_log.none": "Nothing has been moved to the Trash yet",
+  "trash_log.header": "== Moved to the Trash {n} times, {total} in total ==",
+  "trash_log.header.one": "== Moved to the Trash {n} time, {total} in total ==",
+  "trash_log.items": "{n} items",
+  "trash_log.items.one": "{n} item",
+  "trash_log.source.cache": "cache",
+  "trash_log.source.large": "large files",
+  "trash_log.source.duplicate": "duplicate files",
+  "trash_log.source.folder_duplicate": "duplicate folders",
+  "trash_log.source.snapshot": "snapshot",
+  "trash_log.source.cli": "command line",
+  "trash_log.source.unknown": "unknown",
+  "trash_log.state.in_trash": "In the Trash",
+  "trash_log.state.back": "Back in place",
+  "trash_log.state.gone": "No longer in the Trash",
+  "more.trash_log": "Trash history",
+  "trash_log.btn": "Recently moved to Trash",
+  "trash_log.title": "Recently moved to Trash",
+  "trash_log.sub": "What this app moved to the Trash, with where each item is now",
+  "trash_log.loading": "Reading the history…",
+  "trash_log.total": "Moved to the Trash so far: {total}",
+  "trash_log.note": "Space is freed only when the Trash is emptied. This page is view-only; to restore an item, click \"Show in Finder\" and drag it back"
 }

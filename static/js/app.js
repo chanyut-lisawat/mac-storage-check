@@ -11,6 +11,7 @@ import { saveReport, compareSelected, weeklySummary, loadSnapshots, initCompare 
 import { toolsSheet } from "./tools.js";
 import { healthSheet } from "./health.js";
 import { planSheet } from "./plan.js";
+import { trashLogSheet } from "./trashlog.js";
 import { openDuplicates, openFolderDuplicates } from "./dups.js";
 import { initBrowser } from "./browse.js";
 import { loadSettings, initSettings } from "./settings.js";
@@ -28,6 +29,7 @@ $("cache-btn").onclick = () => {
     title: () => t("card.cache.title"),
     sub: () => t("sheet.cache_sub"),
     mode: "list",
+    source: "cache",
     items: () => state.cache,
     action: () => t("common.move_to_trash"),
     onAction: () => trashSelected((paths) => {
@@ -42,6 +44,7 @@ $("big-btn").onclick = () => {
     title: () => t("card.big.title"),
     sub: () => t("sheet.big_sub"),
     mode: "list",
+    source: "large",
     items: () => state.files.filter(x => x.category === "review"),
     action: () => t("common.move_to_trash"),
     onAction: () => trashSelected((paths) => {
@@ -52,6 +55,7 @@ $("big-btn").onclick = () => {
 
 $("health-btn").onclick = () => openSheet(healthSheet);
 $("plan-btn").onclick = () => openSheet(planSheet);
+$("trash-log-btn").onclick = () => openSheet(trashLogSheet);
 $("tools-btn").onclick = () => openSheet(toolsSheet);
 $("dups-btn").onclick = openDuplicates;
 $("fdups-btn").onclick = openFolderDuplicates;

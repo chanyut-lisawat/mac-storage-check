@@ -9,8 +9,9 @@ import { trashSelected } from "./trash.js";
 import { renderCards } from "./cards.js";
 
 /* หน้าต่างรายการของกลุ่มซ้ำ ใช้ได้ทั้งไฟล์และโฟลเดอร์ โดยแยกผลด้วย key ใน state */
-function groupSheet(key, titleKey, subKey) {
+function groupSheet(key, titleKey, subKey, source) {
   return {
+    source,                 // แหล่งที่มาที่บันทึกในประวัติการย้ายไปถังขยะ
     title: () => t(titleKey),
     sub: () => t(subKey),
     mode: "list",
@@ -22,8 +23,8 @@ function groupSheet(key, titleKey, subKey) {
   };
 }
 
-const dupsSheet = groupSheet("dups", "card.dups.title", "dups.sub");
-const folderDupsSheet = groupSheet("folderDups", "card.fdups.title", "fdups.sub");
+const dupsSheet = groupSheet("dups", "card.dups.title", "dups.sub", "duplicate");
+const folderDupsSheet = groupSheet("folderDups", "card.fdups.title", "fdups.sub", "folder_duplicate");
 
 async function openFound(key, path, sheet) {
   if (!state[key]) {

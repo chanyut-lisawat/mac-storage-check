@@ -148,7 +148,7 @@ class ReportAndApply(TempHome):
             self.quiet(duplicates._report_and_apply, groups, duplicates.DUP_KEYS, False)
             move.assert_not_called()
             self.quiet(duplicates._report_and_apply, groups, duplicates.FOLDER_DUP_KEYS, True)
-            move.assert_called_once_with(["/h/a", "/h/c"])
+            move.assert_called_once_with(["/h/a", "/h/c"], "cli")
 
 
 class PruneLastScan(unittest.TestCase):

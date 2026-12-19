@@ -8,7 +8,9 @@ from pathlib import PurePath
 
 from .config import BASE, HOME
 from .i18n import DEFAULT_LANG, get_lang, tr
-from .platforms import APP_DIRS, CACHE, NEVER, bundle_ids, trash
+from . import ledger
+from .platforms import APP_DIRS, CACHE, NEVER, bundle_ids, disk_bytes, trash
+from .walk import dir_size
 
 
 def classify(path):
@@ -172,12 +174,34 @@ def in_home(path):
     return target != home and target.startswith(home + os.sep)
 
 
-def move_to_trash(paths):
-    """ย้ายไปถังขยะเพื่อกู้คืนได้ (ปฏิเสธเส้นทางนอก home และป้าย ⛔ ก่อนส่งให้ระบบปฏิบัติการ)"""
+def _measure(path):
+    """ชนิดและขนาดที่ใช้จริงบนดิสก์ วัดก่อนย้าย (symlink นับแค่ตัวลิงก์ โฟลเดอร์รวมทุกไฟล์ข้างใน)"""
+    st = os.lstat(path)
+    if os.path.islink(path):
+        return "link", disk_bytes(st)
+    if os.path.isdir(path):
+        return "folder", dir_size(path)
+    return "file", disk_bytes(st)
+
+
+def move_to_trash(paths, source="unknown"):
+    """ย้ายไปถังขยะเพื่อกู้คืนได้ (ปฏิเสธเส้นทางนอก home และป้าย ⛔ ก่อนส่งให้ระบบปฏิบัติการ)
+
+    ย้ายสำเร็จแล้วบันทึกเป็นหนึ่งกลุ่มในประวัติพร้อม source เขียนประวัติไม่ได้ก็ยังถือว่าสำเร็จ (แค่เตือน)
+    """
     if not paths:
         return True
     for p in paths:
         if not in_home(p) or is_never(p) or not os.path.lexists(p):
             print(tr("safety.refused", path=p))
             return False
-    return trash(paths) is not None
+    measured = [_measure(p) for p in paths]
+    moved = trash(paths)
+    if moved is None:
+        return False
+    try:
+        ledger.record(source, [{"original": p, "trashed": t, "size": size, "kind": kind}
+                               for p, t, (kind, size) in zip(paths, moved, measured)])
+    except Exception as e:      # ประวัติเป็นของเสริม ห้ามทำให้การลบที่สำเร็จแล้วกลายเป็นล้มเหลว
+        print(tr("trash_log.write_failed", error=e))
+    return True

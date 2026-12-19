@@ -205,7 +205,7 @@ def _report_and_apply(groups, keys, apply):
     if not apply:
         print(tr("cli.dups_dry_run"))
         return
-    if move_to_trash(to_remove):
+    if move_to_trash(to_remove, "cli"):
         print(tr(keys["moved"], n=len(to_remove)))
 
 

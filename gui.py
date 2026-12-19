@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import scan
-from storagecheck import health, plan
+from storagecheck import health, ledger, plan
 from storagecheck.i18n import LANGS, set_lang, tr
 from storagecheck.platforms import disk_bytes, is_link_path, reveal
 
@@ -304,8 +304,17 @@ def api_snapshot_delete(body):
     name = body.get("snapshot")
     if name not in {s["name"] for s in scan.list_snapshots()}:
         raise ApiError("api.snapshot.not_found")
-    ok, output = capture_result(scan.move_to_trash, [str(scan.SNAP_DIR / name)])
+    ok, output = capture_result(scan.move_to_trash, [str(scan.SNAP_DIR / name)], "snapshot")
     return {"ok": bool(ok), "output": output}
+
+
+# การ์ดในหน้าเว็บที่ส่งรายการมาลบ (บันทึกเป็นแหล่งที่มาในประวัติการย้ายไปถังขยะ)
+WEB_SOURCES = ("cache", "large", "duplicate", "folder_duplicate")
+
+
+def api_trash_log(_body):
+    """ประวัติการย้ายไปถังขยะ ใหม่สุดก่อน พร้อมสถานะสดของแต่ละรายการ (ดูอย่างเดียว)"""
+    return {"batches": ledger.batches(), "reclaimed_total": ledger.reclaimed_total()}
 
 
 def api_trash(body):
@@ -315,7 +324,8 @@ def api_trash(body):
     personal = [p for p in paths if scan.holds_personal(p)]
     if personal and not body.get("confirm_personal"):     # ข้อมูลส่วนตัวต้องผ่านการยืนยันเพิ่มในหน้าเว็บก่อน
         return {**fail("api.trash.personal_unconfirmed", n=len(personal)), "personal": personal}
-    ok, output = capture_result(scan.move_to_trash, paths)
+    source = body.get("source") if body.get("source") in WEB_SOURCES else "unknown"
+    ok, output = capture_result(scan.move_to_trash, paths, source)
     scan.clear_index()      # ไฟล์ที่ย้ายไปแล้วต้องไม่ค้างในดัชนี
     if ok:
         with LOCK:
@@ -340,6 +350,7 @@ ROUTES = {
     "/api/health": api_health,
     "/api/health_updates": api_health_updates,
     "/api/trash": api_trash,
+    "/api/trash_log": api_trash_log,
     "/api/reveal": api_reveal,
     "/api/duplicates": api_duplicates,
     "/api/children": api_children,
