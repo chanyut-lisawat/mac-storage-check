@@ -130,7 +130,7 @@ python3 scan.py diff                # what grew since last time
 
 `plan --yes` refuses to run when the scan is more than 7 days old. Open `python3 gui.py` and click **Scan again** first.
 
-In Terminal, 1 GB = 1024³ bytes, while the web page uses 1 GB = 1000³ bytes, so the same size reads slightly differently in the two places.
+Both the web page and Terminal use 1 GB = 1024³ bytes. macOS's Storage page in System Settings uses 1 GB = 1000³ bytes, so sizes here look about 7% smaller than macOS shows.
 
 Choose the language of messages with `--lang th|en` or the `STORAGECHECK_LANG` variable. Output from outside commands such as `brew` and `docker` stays in that command's language.
 

@@ -7,10 +7,12 @@ export { esc } from "./html.js";
 
 export const $ = (id) => document.getElementById(id);
 
-/* ใช้หน่วยทศนิยม (1 GB = 10^9 ไบต์) ให้ตรงกับที่ macOS แสดงในหน้า Storage */
+export const GB = 1024 ** 3;   // ฐาน 1024 เหมือน CLI (util.gb) จึงตรงกันทั้งสองที่
+const MB = 1024 ** 2;
+
 export function fmt(bytes) {
-  if (bytes >= 1e9) return (bytes / 1e9).toFixed(1) + " GB";
-  return Math.max(1, Math.round(bytes / 1e6)) + " MB";
+  if (bytes >= GB) return (bytes / GB).toFixed(1) + " GB";
+  return Math.max(1, Math.round(bytes / MB)) + " MB";
 }
 
 let home = null;     // home จากเซิร์ฟเวอร์ (/api/settings) ใช้แทนรูปแบบ /Users/<ชื่อ> เมื่อรู้แล้ว

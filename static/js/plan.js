@@ -2,7 +2,7 @@
    ติ๊กเลือกได้ทั้งขั้นหรือทีละรายการ แล้วย้ายที่เลือกไปถังขยะเป็นกลุ่มเดียว
    ส่วนแยกท้ายแผน: คำสั่งล้าง cache ที่ย้อนกลับไม่ได้ ไม่ติ๊กไว้ก่อน รันหลังถังขยะและยืนยันแยก */
 
-import { $, esc, fmt, shortPath, setBusy } from "./dom.js";
+import { $, esc, fmt, GB, shortPath, setBusy } from "./dom.js";
 import { api } from "./api.js";
 import { alertBox, confirmBox } from "./dialog.js";
 import { refreshReclaimed } from "./reclaimed.js";
@@ -185,7 +185,7 @@ async function makePlan() {
   }
   $("plan-body").innerHTML = `<div class="empty">${esc(t("plan.loading"))}</div>`;
   try {
-    const r = await api("/api/plan", { target_bytes: Math.round(gb * 1e9) });   // GB แบบทศนิยม ตรงกับที่ fmt แสดง
+    const r = await api("/api/plan", { target_bytes: Math.round(gb * GB) });   // ฐานเดียวกับที่ fmt แสดง
     if (r.ok === false) error = r.message;
     else {
       result = r;
@@ -285,7 +285,7 @@ async function moveToTrash(items) {
 
 /* เปิดแผนพร้อมเป้า (ไบต์) แล้วจัดแผนทันที ใช้จากการ์ดพื้นที่ว่างในหน้าสุขภาพเครื่อง */
 export function openPlanFor(bytes) {
-  goalGb = String(Math.ceil(bytes / 1e8) / 10);       // GB ทศนิยม ปัดขึ้น 0.1 ให้ได้ไม่ต่ำกว่าเป้า
+  goalGb = String(Math.ceil(bytes / GB * 10) / 10);   // ปัดขึ้น 0.1 GB ให้ได้ไม่ต่ำกว่าเป้า
   openSheet(planSheet);
   makePlan();
 }
