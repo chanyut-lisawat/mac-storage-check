@@ -1,8 +1,10 @@
 """แผนคืนพื้นที่: รวบรวมรายการจากผลสแกนล่าสุด แล้วเลือกจากเสี่ยงน้อยไปมากจนครบเป้า (ยังไม่ลบอะไร)"""
 
+import os
+
 from datetime import datetime, timedelta
 
-from .safety import holds_personal, in_home, is_never, risk
+from .safety import forbidden, holds_personal, in_home, risk
 
 STALE_DAYS = 7   # ผลสแกนเก่ากว่านี้ แผนเตือนให้สแกนใหม่ (ไม่บล็อก)
 
@@ -33,7 +35,7 @@ def candidates(data):
     for source, rows in sources:
         for row in rows:
             path = row["path"]
-            if path in seen or not in_home(path) or is_never(path):
+            if path in seen or not in_home(path) or forbidden(path):
                 continue
             seen.add(path)
             level = "personal" if holds_personal(path) else risk(path)
@@ -48,6 +50,11 @@ def _inside(path, folder):
     return path == folder or path.startswith(folder.rstrip("/") + "/")
 
 
+def _overlaps(a, b):
+    """ลบอย่างหนึ่งแล้วกระทบอีกอย่าง: เป็นตัวเดียวกัน หรืออันหนึ่งอยู่ใต้อีกอัน"""
+    return _inside(a, b) or _inside(b, a)
+
+
 def _remainder(item, chosen):
     """ไบต์ของ item ที่ยังไม่ถูกนับ: ขนาดทั้งหมดลบส่วนที่อยู่ข้างในซึ่งเลือกไปแล้ว"""
     return item["size"] - sum(n for p, n in chosen.items() if _inside(p, item["path"]))
@@ -56,11 +63,12 @@ def _remainder(item, chosen):
 def _loses_last_copy(item, chosen, protected):
     """เลือก item แล้วสำเนาสุดท้ายของกลุ่มไฟล์ซ้ำจะไปถังขยะด้วยหรือไม่
 
-    สำเนาที่เลือกไว้แล้วทำให้ฉบับที่เก็บไว้ (protected) ห้ามอยู่ใต้ item และฉบับที่เก็บไว้ของ item เองห้ามอยู่ใต้สิ่งที่เลือกแล้ว
+    ฉบับที่เก็บไว้ (protected) ของสำเนาที่เลือกแล้วห้ามทับซ้อนกับ item และฉบับที่เก็บไว้ของ item เองห้ามทับซ้อนกับสิ่งที่เลือกแล้ว
+    ทับซ้อนนับทั้งสองทาง: ฉบับที่เก็บไว้อยู่ใต้สิ่งที่ลบ หรือสิ่งที่ลบอยู่ใต้โฟลเดอร์ที่เก็บไว้ (ลบบางส่วนของมัน)
     """
     keeps = item.get("keeps")
-    return (any(_inside(k, item["path"]) for k in protected)
-            or (keeps is not None and any(_inside(keeps, p) for p in chosen)))
+    return (any(_overlaps(k, item["path"]) for k in protected)
+            or (keeps is not None and any(_overlaps(keeps, p) for p in chosen)))
 
 
 def plan(target, items):
@@ -99,6 +107,44 @@ def plan(target, items):
               and not any(_inside(i["path"], p) for p in chosen)]
     return {"target": target, "selected_total": total, "shortfall": max(0, target - total),
             "steps": steps, "manual": manual}
+
+
+def vet(paths, items):
+    """ตรวจซ้ำก่อนทำตามแผน: คืน (path ที่ย้ายได้, [{path, reason}] ที่ข้าม)
+
+    items คือรายการจาก candidates() ของผลสแกนล่าสุด หน้าเว็บส่งได้แค่ path ที่อยู่ในนั้น (not_in_plan)
+    ข้อมูลส่วนตัวต้องเลือกเองจากการ์ดซึ่งมีการยืนยันเพิ่ม (personal) ที่หายไปแล้วข้าม (missing)
+    สำเนาไฟล์ซ้ำต้องมีฉบับที่เก็บไว้อยู่จริง (keeper_missing) และฉบับนั้นต้องไม่ทับซ้อนกับสิ่งที่เลือกอื่น (keeper_selected)
+    รายการที่อยู่ใต้โฟลเดอร์ที่ย้ายได้ไปพร้อมโฟลเดอร์ จึงไม่อยู่ทั้งในผลที่ย้ายและที่ข้าม
+    """
+    by_path = {i["path"]: i for i in items}
+    picked, skipped = [], []
+    for p in dict.fromkeys(paths):
+        item = by_path.get(p)
+        reason = ("not_in_plan" if item is None
+                  else "personal" if item["risk"] not in AUTO_LEVELS
+                  else "missing" if not os.path.lexists(p)
+                  else None)
+        if reason:
+            skipped.append({"path": p, "reason": reason})
+        else:
+            picked.append(item)
+    ok = []
+    for item in picked:
+        keeps = item.get("keeps")
+        if keeps is not None and not os.path.exists(keeps):     # exists ตาม symlink: ลิงก์ที่ชี้ไปที่ว่างไม่นับเป็นสำเนา
+            skipped.append({"path": item["path"], "reason": "keeper_missing"})
+        elif keeps is not None and any(_overlaps(keeps, o["path"]) for o in picked if o is not item):
+            skipped.append({"path": item["path"], "reason": "keeper_selected"})     # เทียบกับทุกที่เลือก: เผื่อไว้ฝั่งปลอดภัย
+        else:
+            ok.append(item["path"])
+    top = [p for p in ok if not any(o != p and _inside(p, o) for o in ok)]
+    return top, [s for s in skipped if not any(_inside(s["path"], o) for o in top)]
+
+
+def covered(paths, items):
+    """path ของรายการทั้งหมดที่ไปพร้อม paths (ตัวมันเองและที่อยู่ข้างใน) ใช้ตัดออกจากผลสแกนหลังย้าย"""
+    return [i["path"] for i in items if any(_inside(i["path"], p) for p in paths)]
 
 
 def is_stale(scan_time, now):

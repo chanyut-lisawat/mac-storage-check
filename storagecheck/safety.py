@@ -179,7 +179,7 @@ def _resolved(path):
     return os.path.join(os.path.realpath(os.path.dirname(full)), os.path.basename(full))
 
 
-def _forbidden(path):
+def forbidden(path):
     """ห้ามแตะ: ตรวจรายการห้ามลบทั้ง path ที่ให้มาและ path จริง (กัน symlink ที่ชี้เข้าไปในโฟลเดอร์ห้ามลบ)"""
     return is_never(path) or is_never(_resolved(path))
 
@@ -202,7 +202,7 @@ def move_to_trash(paths, source="unknown"):
     if not paths:
         return True
     for p in paths:
-        if not in_home(p) or _forbidden(p) or not os.path.lexists(p):
+        if not in_home(p) or forbidden(p) or not os.path.lexists(p):
             print(tr("safety.refused", path=p))
             return False
     measured = [_measure(p) for p in paths]
@@ -233,7 +233,7 @@ def _in_trash(path):
 
 def _restore_one(item):
     src, dst = item["trashed"], item["original"]
-    if not in_home(dst) or _forbidden(dst) or not _in_trash(src):
+    if not in_home(dst) or forbidden(dst) or not _in_trash(src):
         return "refused"
     if item.get("status") == "restored" or not os.path.lexists(src):
         return "missing_in_trash"

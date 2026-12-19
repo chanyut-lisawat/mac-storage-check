@@ -17,7 +17,7 @@ from .util import gb
 LOG_FILE = CACHE_DIR / "trash_log.json"
 MAX_BATCHES = 200
 VERSION = 1
-SOURCES = ("cache", "large", "duplicate", "folder_duplicate", "snapshot", "cli", "unknown")
+SOURCES = ("cache", "large", "duplicate", "folder_duplicate", "plan", "snapshot", "cli", "unknown")
 
 _lock = threading.Lock()        # เซิร์ฟเวอร์รับหลายคำขอพร้อมกัน อ่าน-แก้-เขียนต้องไม่ซ้อนกัน
 

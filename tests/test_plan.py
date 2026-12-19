@@ -187,6 +187,15 @@ class Candidates(unittest.TestCase):
         self.assertNotEqual(chosen, {fa, fb + "/x"})
         self.assertEqual(len(chosen), 1)
 
+    def test_item_inside_a_kept_folder_is_never_picked_with_the_spare_folder(self):
+        keep, spare = str(H / "Work/A/proj"), str(H / "Work/B/proj")
+        data = {"files": [{"size": 50, "path": keep + "/data.bin"}],
+                "folder_duplicates": [{"size": 60, "path": keep, "keep": True, "group": 0},
+                                      {"size": 60, "path": spare, "keep": False, "group": 0}]}
+        p = plan(1000, candidates(data))
+        chosen = {x for s in p["steps"] for x in s["selected"]}
+        self.assertFalse({spare, keep + "/data.bin"} <= chosen, chosen)
+
     def test_from_saved_results_in_a_temp_folder(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

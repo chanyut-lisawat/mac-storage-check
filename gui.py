@@ -106,6 +106,10 @@ def explained(data):
     return {**data, **{k: [with_explain(x) for x in data.get(k, [])] for k in ("files", "cache", "folders")}}
 
 
+def disk_free():
+    return shutil.disk_usage(scan.HOME).free
+
+
 def disk_now():
     total, used, free = shutil.disk_usage(scan.HOME)
     return {"total": total, "used": used, "free": free}
@@ -151,6 +155,33 @@ def api_plan(body):
     searched = {k: k in data for k in scan.DUP_KEYS}     # ค้นหาไฟล์ซ้ำ/โฟลเดอร์ซ้ำไว้แล้วหรือยัง
     return {**p, "scan_time": data.get("time"), "searched": searched,
             "stale": plan.is_stale(data.get("time"), datetime.now()), "stale_days": plan.STALE_DAYS}
+
+
+def api_plan_apply(body):
+    """ทำตามแผน: ตรวจซ้ำทุก path กับผลสแกนล่าสุด แล้วย้ายที่ผ่านไปถังขยะเป็นกลุ่มเดียว (แหล่งที่มา plan)
+
+    คืนรายการที่ย้าย ที่ข้ามพร้อมเหตุผล ยอดที่แผนคาดไว้ และพื้นที่ว่างก่อน/หลัง
+    """
+    paths = body.get("paths")
+    if not isinstance(paths, list) or not paths or not all(isinstance(p, str) for p in paths):
+        return fail("api.plan_apply.none_selected")
+    data = scan.load_last_scan()
+    if data is None:
+        return fail("api.plan_apply.no_scan")
+    items = plan.candidates(data)
+    ok, skipped = plan.vet(paths, items)
+    if not ok:
+        return {**fail("api.plan_apply.nothing_left"), "skipped": skipped}
+    size = {i["path"]: i["size"] for i in items}
+    free_before = disk_free()
+    moved, output = capture_result(scan.move_to_trash, ok, "plan")
+    if not moved:
+        return {**fail("api.plan_apply.move_failed"), "skipped": skipped, "output": output}
+    scan.clear_index()
+    with LOCK:
+        scan.prune_last_scan(plan.covered(ok, items))      # รวมแถวที่อยู่ข้างในโฟลเดอร์ที่ย้ายไป
+    return {"ok": True, "moved": ok, "skipped": skipped, "expected": sum(size[p] for p in ok),
+            "free_before": free_before, "free_after": disk_free(), "output": output}
 
 
 def api_settings(body):
@@ -352,6 +383,7 @@ ROUTES = {
     "/api/scan": api_scan,
     "/api/last": api_last,
     "/api/plan": api_plan,
+    "/api/plan_apply": api_plan_apply,
     "/api/settings": api_settings,
     "/api/exclude": api_exclude,
     "/api/report": api_report,
