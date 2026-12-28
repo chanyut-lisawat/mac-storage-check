@@ -157,3 +157,62 @@ def clone_info(path):
     private, clone_id, flags, refcnt = struct.unpack_from("<qQQI", buf.raw, 24)
     return {"private": private, "clone_id": clone_id, "may_share": bool(flags & EF_MAY_SHARE_BLOCKS),
             "shares_all": bool(flags & EF_SHARES_ALL_BLOCKS), "refcnt": refcnt}
+
+
+# ---- ตัวเลขของดิสก์ (APFS) ----
+
+DATA_ROOT = "/System/Volumes/Data"       # volume ข้อมูลของผู้ใช้ ที่ภาพรวมทั้งดิสก์เดินวัด
+SYSTEM_ROLES = {"System", "Preboot", "Recovery", "VM"}
+SF_DATALESS = 0x40000000                 # เนื้อหาอยู่บน iCloud การเปิดอ่านจะทำให้ดาวน์โหลด
+FACTS_TIMEOUT = 20
+IMPORTANT_FREE_SCRIPT = """ObjC.import("Foundation");
+var url = $.NSURL.fileURLWithPath("/System/Volumes/Data"), ref = Ref();
+url.getResourceValueForKeyError(ref, "NSURLVolumeAvailableCapacityForImportantUsageKey", null);
+ObjC.unwrap(ref[0])"""
+
+
+def is_dataless(st):
+    return bool(getattr(st, "st_flags", 0) & SF_DATALESS)
+
+
+def _output(cmd):
+    """stdout ของคำสั่ง หรือ None ถ้ารันไม่ได้ เกินเวลา หรือจบด้วยรหัสผิดพลาด"""
+    try:
+        r = subprocess.run(cmd, capture_output=True, stdin=subprocess.DEVNULL, timeout=FACTS_TIMEOUT)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def _important_free():
+    """พื้นที่ว่างแบบที่ macOS นับ (รวมที่ระบบล้างคืนได้เอง) หรือ None ถ้าอ่านไม่ได้"""
+    out = _output(["/usr/bin/osascript", "-l", "JavaScript", "-e", IMPORTANT_FREE_SCRIPT])
+    try:
+        return int(float(out)) or None
+    except (TypeError, ValueError):
+        return None
+
+
+def disk_facts():
+    """ตัวเลขของ APFS container ที่มี volume ข้อมูล (ไบต์) หรือ None ถ้าอ่านจาก diskutil ไม่ได้"""
+    try:
+        info = plistlib.loads(_output(["/usr/sbin/diskutil", "info", "-plist", DATA_ROOT]))
+        apfs = plistlib.loads(_output(["/usr/sbin/diskutil", "apfs", "list", "-plist"]))
+        ref, device = info["APFSContainerReference"], info["DeviceIdentifier"]
+        total, free = info["APFSContainerSize"], info["APFSContainerFree"]
+        volumes = next(c["Volumes"] for c in apfs["Containers"] if c["ContainerReference"] == ref)
+        data_used = next(v["CapacityInUse"] for v in volumes if v["DeviceIdentifier"] == device)
+        system_used, other = 0, []
+        for v in volumes:
+            if v["DeviceIdentifier"] == device:
+                continue
+            if SYSTEM_ROLES & set(v.get("Roles", [])):
+                system_used += v["CapacityInUse"]
+            else:
+                other.append({"name": v["Name"], "size": v["CapacityInUse"]})
+    except (TypeError, KeyError, ValueError, StopIteration, xml.parsers.expat.ExpatError):
+        return None
+    used = total - free
+    overhead = max(0, used - data_used - system_used - sum(v["size"] for v in other))
+    return {"total": total, "free": free, "used": used, "data_used": data_used, "system_used": system_used,
+            "other_volumes": other, "overhead": overhead, "important_free": _important_free()}
