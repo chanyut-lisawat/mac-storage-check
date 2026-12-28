@@ -11,6 +11,7 @@ import { saveReport, compareSelected, weeklySummary, loadSnapshots, initCompare 
 import { toolsSheet } from "./tools.js";
 import { healthSheet } from "./health.js";
 import { planSheet } from "./plan.js";
+import { overviewSheet } from "./overview.js";
 import { trashLogSheet } from "./trashlog.js";
 import { openDuplicates, openFolderDuplicates } from "./dups.js";
 import { initBrowser } from "./browse.js";
@@ -55,6 +56,7 @@ $("big-btn").onclick = () => {
 };
 
 $("health-btn").onclick = () => openSheet(healthSheet);
+$("overview-btn").onclick = () => openSheet(overviewSheet);
 $("plan-btn").onclick = () => openSheet(planSheet);
 $("trash-log-btn").onclick = () => openSheet(trashLogSheet);
 $("tools-btn").onclick = () => openSheet(toolsSheet);

@@ -76,6 +76,7 @@ What each folder is comes from the explanation book in `static/explain.json`. Fo
 | **Duplicate folders** | Folders whose contents are all identical. The most recently modified folder is always kept. |
 | **Developer tools** | Clears the caches of Docker, Homebrew, conda, pnpm, npm and pip, always showing the commands first, and upgrades outdated Homebrew packages. |
 | **Check Mac health** | Free space, time since restart, FileVault, Firewall, battery, Login Items and the programs using the most CPU. It only looks and never changes anything. |
+| **Whole-disk overview** | Shows where all used space is, including outside your home folder, compares free space now with what macOS reports, and shows what can't be seen. It only looks and never changes anything. |
 | **Folders using the most space** | Click through folder by folder, and click **Exclude** to stop scanning a folder. |
 | **Save and compare** | Save results now and later see which folders grew and which large files are new. **Weekly summary** compares with results saved at least 7 days ago. |
 | **Settings** | The large-file size, the duplicate-file size, how many months counts as not opened for a long time, and excluded folders. |
@@ -153,6 +154,7 @@ The app writes files only inside its own folder, and every file below is listed 
 | `cache/last_scan.json` | The latest scan, loaded when the page opens |
 | `cache/hash_cache.json` | File fingerprints already computed, so the next duplicate search is faster |
 | `cache/trash_log.json` | The Trash history, used by the Restore button |
+| `cache/overview.json` | The latest whole-disk overview |
 | `snapshots/` | Comparison points for `diff` and the weekly summary |
 | `reports/` | `.md` and `.csv` reports |
 | `settings.json` | Settings and excluded folders |
@@ -182,6 +184,7 @@ storagecheck/
   tools.py              Developer-tool commands
   cleanup.py            Cache cleanup and the interactive mode
   health.py             Mac health check
+  overview.py           Whole-disk overview
   util.py               Shared helpers
   cli.py                Dispatches commands to modes
 static/
