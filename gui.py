@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import scan
-from storagecheck import clones, health, ledger, plan
+from storagecheck import clones, health, ledger, overview, plan
 from storagecheck.i18n import LANGS, set_lang, tr
 from storagecheck.platforms import disk_bytes, is_link_path, reveal
 
@@ -322,6 +322,28 @@ def api_reveal(body):
     return {"ok": True, "output": ""}
 
 
+def api_overview_start(_body):
+    """เริ่มวัดทั้งดิสก์ในเบื้องหลัง (ไม่ถือ LOCK งานอื่นจึงใช้ได้ระหว่างรอ)"""
+    overview.start()
+    return {"ok": True}
+
+
+def api_overview_status(_body):
+    return overview.status()
+
+
+def api_overview_cancel(_body):
+    overview.cancel()
+    return {"ok": True}
+
+
+def api_overview_children(body):
+    try:
+        return overview.children(body.get("path"))
+    except ValueError:
+        raise ApiError("api.overview.not_allowed")
+
+
 def annotate_outside_lock(items):
     """เติมข้อมูล clone ของ APFS นอก LOCK (เดินไฟล์ทุกไฟล์ในโฟลเดอร์ได้นาน API อื่นไม่ต้องรอ)
 
@@ -437,6 +459,10 @@ ROUTES = {
     "/api/reveal": api_reveal,
     "/api/duplicates": api_duplicates,
     "/api/children": api_children,
+    "/api/overview_start": api_overview_start,
+    "/api/overview_status": api_overview_status,
+    "/api/overview_cancel": api_overview_cancel,
+    "/api/overview_children": api_overview_children,
 }
 
 
