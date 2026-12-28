@@ -12,6 +12,7 @@ const EXACT = ["system", "volume", "overhead"];
 let status = null;      // ผลล่าสุดของ /api/overview_status
 let folder = null;      // ผลของ /api/overview_children ขณะเจาะดู (null = หน้าหมวด)
 let failed = null;      // ข้อความผิดพลาดของคำขอล่าสุด
+let trail = [];         // โฟลเดอร์ที่กดเข้ามาตามลำดับ กดย้อนจะถอยทีละชั้นจนถึงหน้าหมวด
 let ticket = 0;         // เปลี่ยนทุกครั้งที่เปลี่ยนหน้า คำตอบที่มาช้าจะถูกทิ้ง
 
 const open = () => state.sheet === overviewSheet;
@@ -86,11 +87,11 @@ function render() {
   const body = $("sheet-text");
   const error = failed ? `<p>${esc(t("browse.error", { message: failed }))}</p>` : "";
   body.innerHTML = error + (folder ? folderView() : topView());
-  body.querySelectorAll("[data-open]").forEach(el => { el.onclick = () => show(el.dataset.open); });
+  body.querySelectorAll("[data-open]").forEach(el => { el.onclick = () => { trail.push(el.dataset.open); show(el.dataset.open); }; });
   if ($("ov-start")) $("ov-start").onclick = () => act("/api/overview_start");
   if ($("ov-cancel")) $("ov-cancel").onclick = () => act("/api/overview_cancel");
   if ($("ov-copy")) $("ov-copy").onclick = () => navigator.clipboard.writeText(status.report.command);
-  if ($("ov-up")) $("ov-up").onclick = () => (folder.parent ? show(folder.parent) : top());
+  if ($("ov-up")) $("ov-up").onclick = () => { trail.pop(); return trail.length ? show(trail[trail.length - 1]) : top(); };
 }
 
 /* อ่านสถานะ แล้วถามซ้ำทุกวินาทีระหว่างวัด หยุดเมื่อปิดหน้าต่างหรือเปลี่ยนหน้า (งานในเครื่องยังวัดต่อ) */
@@ -111,6 +112,7 @@ async function poll(mine) {
 
 function top() {
   folder = null;
+  trail = [];
   return poll(++ticket);
 }
 
