@@ -342,6 +342,8 @@ def api_overview_children(body):
         return overview.children(body.get("path"))
     except ValueError:
         raise ApiError("api.overview.not_allowed")
+    except InterruptedError:
+        raise ApiError("api.overview.superseded")      # มีการเจาะใหม่แทนที่ หน้าเว็บทิ้งคำตอบนี้อยู่แล้ว
 
 
 def annotate_outside_lock(items):

@@ -128,6 +128,73 @@ class OverviewApi(unittest.TestCase):
             self.cache.write_text(text)
             self.assertIsNone(self.post("/api/overview_status")[1]["report"], text)
 
+    def test_old_shaped_cache_means_never_measured(self):
+        self.post("/api/overview_start")
+        good = self.wait()["report"]
+        self.cache.parent.mkdir(parents=True, exist_ok=True)
+        bad = [{"rows": []}, {**good, "rows": [None]}, {**good, "rows": [{"id": "home"}]},
+               {k: v for k, v in good.items() if k != "unreadable"}, {**good, "used": "1"}]
+        for report in bad:
+            overview.reset()
+            self.cache.write_text(json.dumps(report))
+            self.assertIsNone(self.post("/api/overview_status")[1]["report"], report)
+
+    def test_start_right_after_cancel_runs_a_new_measurement(self):
+        release, calls = threading.Event(), []
+
+        def fake(root, on_progress=None, cancel=None):
+            calls.append(root)
+            if len(calls) == 1:
+                release.wait(5)                 # งานเก่ายังไม่ทันรู้ว่าถูกยกเลิก
+                return None
+            return {"total": 0, "sizes": {}, "unreadable": []}
+
+        with mock.patch.object(overview, "measure", fake):
+            self.post("/api/overview_start")
+            self.post("/api/overview_cancel")
+            self.post("/api/overview_start")
+            status = self.wait()
+            release.set()
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(status["state"], "idle")
+        self.assertIsNotNone(status["report"])
+
+    def test_drill_after_restart_reuses_saved_sizes(self):
+        self.post("/api/overview_start")
+        self.wait()
+        overview.reset()                        # เหมือนปิดแล้วเปิดแอปใหม่
+        with mock.patch.object(overview, "measure", side_effect=AssertionError("walked again")):
+            items = self.post("/api/overview_children", {"path": os.path.join(self.root, "Applications")})[1]["items"]
+        self.assertGreater({x["name"]: x["size"] for x in items}["sub"], 0)
+
+    def test_a_new_drill_stops_the_previous_walk(self):
+        started, first = threading.Event(), []
+
+        def fake(root, on_progress=None, cancel=None):
+            if not started.is_set():
+                started.set()
+                return None if cancel.wait(5) else {"total": 1, "sizes": {}, "unreadable": []}
+            return {"total": 1, "sizes": {}, "unreadable": []}
+
+        apps = os.path.join(self.root, "Applications")
+        with mock.patch.object(overview, "measure", fake):
+            t = threading.Thread(target=lambda: first.append(self.post("/api/overview_children", {"path": apps})))
+            t.start()
+            self.assertTrue(started.wait(5))
+            self.assertEqual(self.post("/api/overview_children", {"path": apps})[0], 200)
+            t.join(5)
+        self.assertEqual((first[0][0], first[0][1]["code"]), (400, "api.overview.superseded"))
+
+    def test_unreadable_folders_say_so(self):
+        locked = os.path.join(self.root, "Applications", "sub")
+        os.chmod(locked, 0)
+        self.addCleanup(os.chmod, locked, 0o700)
+        inside = self.post("/api/overview_children", {"path": locked})[1]
+        self.assertTrue(inside["unreadable"])
+        outer = self.post("/api/overview_children", {"path": os.path.dirname(locked)})[1]
+        self.assertFalse(outer["unreadable"])
+        self.assertEqual({x["name"]: x["unreadable"] for x in outer["items"]}, {"a": False, "sub": True})
+
     def test_children_with_and_without_a_finished_measurement(self):
         apps = os.path.join(self.root, "Applications")
         live = self.post("/api/overview_children", {"path": apps})[1]

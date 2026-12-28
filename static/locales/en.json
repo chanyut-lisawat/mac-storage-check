@@ -506,5 +506,7 @@
   "overview.copy": "Copy command",
   "overview.unreadable": "{n} items couldn't be read (up to 100 shown)",
   "overview.exceeded": "The measurement is larger than the space in use, so some categories may count files twice.",
-  "overview.folder_note": "Sizes are approximate. Folders that can't be read may look smaller than they are."
+  "overview.folder_note": "Sizes are approximate. Folders that can't be read may look smaller than they are.",
+  "api.overview.superseded": "Stopped because another folder was opened",
+  "overview.folder_unreadable": "This folder can't be read (no permission). That doesn't mean it is empty."
 }

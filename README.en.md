@@ -154,7 +154,7 @@ The app writes files only inside its own folder, and every file below is listed 
 | `cache/last_scan.json` | The latest scan, loaded when the page opens |
 | `cache/hash_cache.json` | File fingerprints already computed, so the next duplicate search is faster |
 | `cache/trash_log.json` | The Trash history, used by the Restore button |
-| `cache/overview.json` | The latest whole-disk overview |
+| `cache/overview.json`, `overview_sizes.json` | The latest whole-disk overview and top-level folder sizes |
 | `snapshots/` | Comparison points for `diff` and the weekly summary |
 | `reports/` | `.md` and `.csv` reports |
 | `settings.json` | Settings and excluded folders |

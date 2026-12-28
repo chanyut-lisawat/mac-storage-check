@@ -71,7 +71,7 @@ function topView() {
 function folderView() {
   const rows = folder.items.map(x => `
     <div class="entry${x.is_dir ? ` nav" data-open="${esc(x.path)}` : ""}">
-      <span class="sz">${fmt(x.size)}</span>
+      <span class="sz">${x.unreadable ? esc(t("overview.unknown")) : fmt(x.size)}</span>
       <span class="name">${x.is_dir ? "📁" : "📄"} ${esc(x.name)}</span>
       <span>${x.is_dir ? "▸" : ""}</span><span></span>
     </div>`).join("");
@@ -79,7 +79,7 @@ function folderView() {
     <div class="crumb"><button class="btn ghost" type="button" id="ov-up">${esc(t("browse.up"))}</button>
       <span class="muted">${esc(folder.path)}</span></div>
     <p class="note">${esc(t("overview.folder_note"))}</p>
-    ${rows || `<div class="empty">${esc(t("browse.empty"))}</div>`}`;
+    ${rows || `<div class="empty">${esc(t(folder.unreadable ? "overview.folder_unreadable" : "browse.empty"))}</div>`}`;
 }
 
 function render() {
