@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 
+from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
@@ -46,7 +47,7 @@ class PlanCli(unittest.TestCase):
         os.makedirs(self.home)
         os.makedirs(self.bin)
         self.a, self.b = self.make("a.bin", 5000), self.make("b.bin", 7000)
-        self.scan = {"time": "2026-12-19T10:00:00", "cache": [],
+        self.scan = {"time": datetime.now().isoformat(timespec="seconds"), "cache": [],
                      "files": [{"path": self.a, "size": 3 * GIB}, {"path": self.b, "size": 2 * GIB}]}
         self.pruned = mock.Mock()
         for p in (mock.patch.object(safety, "HOME", Path(self.home)),
